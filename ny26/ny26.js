@@ -119,6 +119,7 @@
   var queue = [];
   function track(name, p) {
     var payload = merge({ locale: LOCALE, quiz_version: QUIZ_VERSION, theme: THEME }, p || {});
+    var ab = doc.documentElement.getAttribute('data-ny-ab'); if (ab && !('ab' in payload)) payload.ab = ab;   // A/B квізу: варіант у кожній події
     if (!consentOk) { queue.push([name, payload]); log('queued (no consent)', name, payload); return; }
     log(name, payload);
     CFG.analytics.send(name, payload);
@@ -1649,6 +1650,8 @@
     track('ny_page_view', {});
     // запобіжник часового поясу в head перевів з /ru/self-new-year — подія на сторінці, куди перевели
     try { var tz = JSON.parse(sessionStorage.getItem('ny26:tz') || 'null'); if (tz) { sessionStorage.removeItem('ny26:tz'); track('ny_tz_redirect', tz); } } catch (e) {}
+    // A/B квізу: розподіл зроблено в head; подія — лише для A (B іде на allright.com до завантаження сторінки, його рахуємо там за ny_ab=b)
+    try { var abI = JSON.parse(sessionStorage.getItem('ny26:ab') || 'null'); if (abI) { sessionStorage.removeItem('ny26:ab'); track('ny_ab_assigned', abI); } } catch (e) {}
     window.NY26 = {
       theme: THEME, state: S, track: track, leadTemp: leadTemp,
       reset: function () { store.del(K.quiz); store.del(K.attr); location.reload(); }
