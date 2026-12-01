@@ -678,6 +678,14 @@ html[dir="rtl"] .ny_plan.is-best::after,html[dir="rtl"] .ny_plan[data-ny-months=
 html[dir="rtl"] .ny_plan.is-best .ny_plan-top,html[dir="rtl"] .ny_plan[data-ny-months="1"] .ny_plan-title{padding-left:0;padding-right:0}
 @media (max-width:1199px){.ny_plan-num{font-size:46px}.ny_plan{padding:28px 22px 20px}}
 @media (max-width:991px){.ny_plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 01.12: кількість пакетів приходить з API (uk/pl — 3, раніше 4). Колонок рівно стільки, скільки карток: ряд на всю ширину контейнера, без порожньої колонки справа */
+@media (min-width:992px){
+  .ny_plans:has(>.ny_plan:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ny_plans:has(>.ny_plan:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:780px}
+  .ny_plans:has(>.ny_plan:only-child){grid-template-columns:minmax(0,1fr);max-width:400px}}
+/* планшет, 2 колонки: непарна остання картка — по центру, шириною як інші */
+@media (min-width:601px) and (max-width:991px){
+  .ny_plans>.ny_plan:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 10px)}}
 /* мобільний: одна колонка, довші пакети вище (як на allright.com), кнопка — одразу помаранчева в першій картці */
 @media (max-width:600px){
   .ny_plans{grid-template-columns:1fr;gap:16px;margin-top:32px}
