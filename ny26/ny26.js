@@ -119,7 +119,7 @@
   var queue = [];
   function track(name, p) {
     var payload = merge({ locale: LOCALE, quiz_version: QUIZ_VERSION, theme: THEME }, p || {});
-    var ab = doc.documentElement.getAttribute('data-ny-ab'); if (ab && !('ab' in payload)) payload.ab = ab;   // A/B квізу: варіант у кожній події
+    var ab = doc.documentElement.getAttribute('data-ny-ab'); if (ab && !('ab' in payload)) { payload.ab = ab; payload.ab_test = (window.NY26_AB || {}).id || ''; }   // A/B квізу: варіант у кожній події
     if (!consentOk) { queue.push([name, payload]); log('queued (no consent)', name, payload); return; }
     log(name, payload);
     CFG.analytics.send(name, payload);
@@ -741,6 +741,9 @@
     S.booking_url = b['go-to'] || b.go_to || null;
     wfCopy(wf, { quiz_place: place, lang: doc.documentElement.lang || '', crm_user_id: b.user_id || '', event_id: S.event_id || '' });
     S.fails = 0; save();
+    // Jitsu: склеїти візит з лідом — identify ДО ny_lead_created (вимога аналітики 03.12); тестові відповіді _t2 не ідентифікуємо
+    var uid = b.user_id ? String(b.user_id) : '';
+    if (uid && !/^test-/.test(uid)) { try { if (window.jitsu && typeof window.jitsu.identify === 'function') window.jitsu.identify(uid, { id: uid }); } catch (e) {} }
     track('ny_lead_created', { lead_temp: leadTemp(), place: place });
     // на сторінках /self… index.js переходить за go-to сам; якщо за 3 с переходу немає — переходимо ми або показуємо «зарезервовано»
     setTimeout(function () {
