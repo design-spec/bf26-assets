@@ -493,6 +493,39 @@
     focusStep(card, true);
   }
 
+  /* ---------------------------------------------------------------- A/B: передача варіанта B на квіз кору */
+
+  // B (NY26_AB у head): вік 4–12 → allright.com/{мова}/sign-up/long/v9?child_age=N + мітки; квіз кору пропускає питання про вік.
+  // Вік із bStayAges (13+) — лишаємося на квізі NY26. Повертає true, якщо перехід почався.
+  var abLeaving = false;
+  function abHandoff(age, place) {
+    var AB = window.NY26_AB || {};
+    if (root.getAttribute('data-ny-ab') !== 'b' || !AB.bUrl) return false;
+    if ((AB.bStayAges || []).indexOf(String(age)) > -1) { track('ny_ab_stay', { child_age: age, place: place }); return false; }
+    if (abLeaving) return true;
+    abLeaving = true;
+    var q = ['child_age=' + encodeURIComponent(age)], hasUtm = false;
+    location.search.replace(/^\?/, '').split('&').forEach(function (x) {
+      if (!x || /^(ab|child_age)=/.test(x)) return;
+      if (/^utm_source=/.test(x)) hasUtm = true;
+      q.push(x);
+    });
+    // повернувся без міток в адресі — беремо збережені з першого рекламного переходу
+    if (!hasUtm) ATTR_KEYS.forEach(function (k) { if (ATTR[k]) q.push(k + '=' + encodeURIComponent(ATTR[k])); });
+    var url = AB.bUrl.replace('{lang}', LOCALE) + '?' + q.join('&');
+    track('ny_ab_handoff', { child_age: age, place: place, target: AB.bUrl.replace('{lang}', LOCALE) });
+    setTimeout(function () { location.assign(url); }, 250);   // дати події піти
+    return true;
+  }
+  // «Назад» з квізу кору (bfcache): знімаємо вибір віку, щоб його можна було вибрати знову
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted || !abLeaving) return;
+    abLeaving = false;
+    S.child_age = null; S.started = false;
+    $$('input[name="child_age"]').forEach(function (i) { i.checked = false; });
+    renderAll();
+  });
+
   /* ---------------------------------------------------------------- events */
 
   function onChange(e) {
@@ -505,6 +538,7 @@
         track('ny_quiz_start', { child_age: S.child_age, place: place });
       }
       track('ny_quiz_answer', { step: n, value: t.value, place: place });
+      if (f === 'child_age' && abHandoff(t.value, place)) return;   // A/B: варіант B іде на квіз кору, стан не зберігаємо
       save();
       if (f === 'who_user_is' && t.value === 'child') { renderAll(); return; }   // показуємо підказку, далі — кнопкою
       if (st && st.f === f) go(n + 1, card); else renderAll();
