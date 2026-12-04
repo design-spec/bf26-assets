@@ -122,7 +122,17 @@
     var ab = doc.documentElement.getAttribute('data-ny-ab'); if (ab && !('ab' in payload)) { payload.ab = ab; payload.ab_test = (window.NY26_AB || {}).id || ''; }   // A/B квізу: варіант у кожній події
     if (!consentOk) { queue.push([name, payload]); log('queued (no consent)', name, payload); return; }
     log(name, payload);
-    CFG.analytics.send(name, payload);
+    return CFG.analytics.send(name, payload);   // Promise від jitsu.track (якщо бібліотека вже завантажена)
+  }
+  // Перед переходом зі сторінки: дочекатися відправки подій (Promise від Jitsu), але не довше maxMs.
+  // Немає Promise (бібліотека ще в черзі jitsuQ або старий конфіг) — коротка пауза, як було.
+  function settle(list, maxMs) {
+    var ps = (list || []).filter(function (x) { return x && typeof x.then === 'function'; });
+    return new Promise(function (done) {
+      if (!ps.length || typeof Promise.all !== 'function') { setTimeout(done, 250); return; }
+      var t = setTimeout(done, maxMs || CFG.leaveWaitMs || 1000);
+      Promise.all(ps.map(function (p) { return p.then(null, function () {}); })).then(function () { clearTimeout(t); done(); });
+    });
   }
   function onConsent(ok) {
     if (ok) {
@@ -513,8 +523,8 @@
     // повернувся без міток в адресі — беремо збережені з першого рекламного переходу
     if (!hasUtm) ATTR_KEYS.forEach(function (k) { if (ATTR[k]) q.push(k + '=' + encodeURIComponent(ATTR[k])); });
     var url = AB.bUrl.replace('{lang}', LOCALE) + '?' + q.join('&');
-    track('ny_ab_handoff', { child_age: age, place: place, target: AB.bUrl.replace('{lang}', LOCALE) });
-    setTimeout(function () { location.assign(url); }, 250);   // дати події піти
+    var sent = track('ny_ab_handoff', { child_age: age, place: place, target: AB.bUrl.replace('{lang}', LOCALE) });
+    settle([sent]).then(function () { location.assign(url); });   // дати події піти (≤1 с)
     return true;
   }
   // «Назад» з квізу кору (bfcache): знімаємо вибір віку, щоб його можна було вибрати знову
@@ -719,14 +729,17 @@
       var url = typeof input === 'string' ? input : (input && input.url) || '';
       var p = orig.apply(this, arguments);
       if (/\/api\/v1\/users/.test(url) && pending) {
-        p.then(function (res) {
-          res.clone().json().catch(function () { return null; }).then(function (b) {
+        // index.js переходить на бронювання, щойно отримає відповідь. Віддаємо її після відправки identify
+        // і ny_lead_created (≤1 с), інакше ці події губляться. Будь-яка помилка тут — відповідь іде як є.
+        return p.then(function (res) {
+          return res.clone().json().catch(function () { return null; }).then(function (b) {
             log('api', res.status, b);
-            if (res.ok && b && (b.user_id || b['go-to'])) onLead(b);
-            else if (res.status >= 400 && res.status < 500) onFieldErrors(b);
+            if (res.ok && b && (b.user_id || b['go-to'])) return settle(onLead(b)).then(function () { return res; });
+            if (res.status >= 400 && res.status < 500) onFieldErrors(b);
             else onFail();
-          });
-        }, function () { onFail(); });
+            return res;
+          }).catch(function () { return res; });
+        }, function (err) { onFail(); throw err; });
       }
       return p;
     };
@@ -743,14 +756,16 @@
     S.fails = 0; save();
     // Jitsu: склеїти візит з лідом — identify ДО ny_lead_created (вимога аналітики 03.12); тестові відповіді _t2 не ідентифікуємо
     var uid = b.user_id ? String(b.user_id) : '';
-    if (uid && !/^test-/.test(uid)) { try { if (window.jitsu && typeof window.jitsu.identify === 'function') window.jitsu.identify(uid, { id: uid }); } catch (e) {} }
-    track('ny_lead_created', { lead_temp: leadTemp(), place: place });
+    var sent = [];
+    if (uid && !/^test-/.test(uid)) { try { if (window.jitsu && typeof window.jitsu.identify === 'function') sent.push(window.jitsu.identify(uid, { id: uid })); } catch (e) {} }
+    sent.push(track('ny_lead_created', { lead_temp: leadTemp(), place: place }));
     // на сторінках /self… index.js переходить за go-to сам; якщо за 3 с переходу немає — переходимо ми або показуємо «зарезервовано»
     setTimeout(function () {
       renderAll();
       if (S.booking_url && !params.has('_t2')) goBooking(place);
       else cards.forEach(function (c) { if (placeOf(c) === place) focusStep(c); });
     }, S.booking_url ? CFG.goToWaitMs || 3000 : 0);
+    return sent;
   }
 
   function onFieldErrors(b) {
@@ -778,9 +793,9 @@
 
   function goBooking(place) {
     if (!S.booking_url) return;
-    track('ny_booking_click', { place: place, transport_type: 'beacon' });
+    var sent = track('ny_booking_click', { place: place, transport_type: 'beacon' });
     var url = S.booking_url;
-    setTimeout(function () { location.assign(url); }, 200);
+    settle([sent]).then(function () { location.assign(url); });
   }
 
   // прогрес-бар під шапкою квізу (як на 10thbirthday): створюється один раз, ширина = крок / кількість кроків
