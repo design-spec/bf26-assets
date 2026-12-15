@@ -2,6 +2,7 @@
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
    плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
    Картки предметів — стиль «Big numbers» з того ж макета: бузковий градієнт, біла рамка 1px, заокруглення 32px, багатошарова фіолетова тінь.
+   Картки «Що зупиняє батьків» — стиль «card card__pad»: той самий градієнт і тінь, радіус 40px, фото з радіусом 16px, заголовок 600, текст 400; лічильник — фіолетова наліпка, як «AI Tutor».
    Шапка — як у Figma All Right (Body_Individual-lessons): скляна «таблетка» з внутрішнім світлом і м'якою фіолетовою тінню, кнопка «Вхід» з фіолетовою обвідкою.
    Кнопки помаранчеві з білим текстом, при наведенні заливаються фіолетовим. Мобільна колонка до 480px; десктоп — окремий етап.
    Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-dir (напрям переходу f|b),
@@ -9,6 +10,7 @@
 
 :root{
   --smm-ink:#0c0c0c;--smm-ink-2:#525252;--smm-ink-3:#767676;--smm-line:#e2e2e2;--smm-grey:#f2f2f2;--smm-band:#f4f4f4;
+  --smm-card-grad:linear-gradient(180deg,#f8f4ff 0,#f5f0ff 100%);--smm-card-shdw:0 4px 9px rgba(151,98,253,.05),0 17px 17px rgba(151,98,253,.04),0 37px 22px rgba(151,98,253,.03),0 66px 26px rgba(151,98,253,.01),0 103px 29px rgba(151,98,253,0);
   --smm-orange:#fe8b21;--smm-violet:#823cdc;--smm-violet-pale:#e6dcf7;--smm-green:#42ed91;--smm-green-d:#1f9d55;--smm-red:#ec4242;
   --smm-card:#fff;--smm-r:12px;--smm-col:480px;--smm-pad:20px;
   --smm-font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -54,7 +56,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_h1-v{margin-top:12px;background:var(--smm-violet);rotate:-2deg}
 .smm_h1-o{margin:-4px 0 0 10px;background:var(--smm-orange)}
 .smm_subjects{position:relative;display:flex;flex-direction:column;gap:14px;margin:0 -6px;padding:8px 0 14px}
-.smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border:1px solid #fff;border-radius:32px;background:linear-gradient(180deg,#f8f4ff 0,#f5f0ff 100%);color:var(--smm-ink);text-decoration:none;box-shadow:0 4px 9px rgba(151,98,253,.05),0 17px 17px rgba(151,98,253,.04),0 37px 22px rgba(151,98,253,.03),0 66px 26px rgba(151,98,253,.01),0 103px 29px rgba(151,98,253,0);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
+.smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border:1px solid #fff;border-radius:32px;background:var(--smm-card-grad);color:var(--smm-ink);text-decoration:none;box-shadow:var(--smm-card-shdw);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
 .smm_subj::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--smm-violet);transform:translateY(102%);transition:transform .6s var(--smm-ease)}
 .smm_subj:active{transform:scale(.985)}
 .smm_subj-ic{flex:0 0 72px;height:72px;border-radius:22px;display:grid;place-items:center;font:900 25px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
@@ -81,14 +83,14 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_obj-h{margin:0;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
 .smm_obj-pill{display:inline-block;margin:6px 0 24px;padding:0 .18em 2px;background:var(--smm-violet);color:#fff;font:900 24px/1.2 var(--smm-font);letter-spacing:-.02em}
 .smm_obj-list{counter-reset:smm-obj;display:flex;flex-direction:column;gap:16px}
-.smm_obj{counter-increment:smm-obj;position:sticky;top:calc(14px + var(--i,0) * 12px);border-radius:var(--smm-r);background:var(--smm-grey);padding:10px 10px 18px;overflow:hidden;transform-origin:50% 0;box-shadow:0 -8px 20px -14px rgba(12,12,12,.4);will-change:transform}
-.smm_obj::before{content:counter(smm-obj,decimal-leading-zero) " / 05";position:absolute;z-index:2;top:20px;left:20px;padding:5px 10px;border-radius:999px;background:var(--smm-ink);color:#fff;font:700 11px/1.2 var(--smm-mono)}
+.smm_obj{counter-increment:smm-obj;position:sticky;top:calc(14px + var(--i,0) * 12px);border:1px solid #fff;border-radius:40px;background:var(--smm-card-grad);padding:16px 16px 24px;overflow:hidden;transform-origin:50% 0;box-shadow:0 -8px 20px -14px rgba(151,98,253,.35),var(--smm-card-shdw);will-change:transform}
+.smm_obj::before{content:counter(smm-obj,decimal-leading-zero) " / 05";position:absolute;z-index:2;top:28px;left:28px;padding:3px 8px;border:.5px solid #fff;border-radius:999px;background:#9762fd;color:#fff;font:600 12px/1.2 var(--smm-font);box-shadow:0 1px 1px rgba(0,0,0,.05),0 2px 2px rgba(0,0,0,.15);rotate:-2deg}
 .smm_obj.is-sel{box-shadow:inset 0 0 0 2px var(--smm-violet)}
-.smm_obj-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:8px;background:var(--smm-violet-pale)}
-.smm_obj-body{padding:16px 8px 0;display:flex;flex-direction:column;gap:10px}
-.smm_obj-title{margin:0;font:900 22px/1.2 var(--smm-font);letter-spacing:-.01em}
-.smm_obj-text{margin:0;font:500 15px/1.5 var(--smm-font);color:var(--smm-ink-2)}
-.smm_obj-text strong{color:var(--smm-ink);font-weight:800}
+.smm_obj-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--smm-violet-pale)}
+.smm_obj-body{padding:24px 8px 0;display:flex;flex-direction:column;gap:12px}
+.smm_obj-title{margin:0;color:#14001a;font:600 24px/1.2 var(--smm-font)}
+.smm_obj-text{margin:0;font:400 16px/1.5 var(--smm-font);color:#14001a}
+.smm_obj-text strong{color:#14001a;font-weight:600}
 .smm_obj-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .smm_copied{display:none;font:800 13px/1.3 var(--smm-font);color:var(--smm-violet)}
 .smm_copied.is-on{display:block}
