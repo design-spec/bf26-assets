@@ -668,34 +668,40 @@
 
   function initStack() {
     var cards = $$('.smm_obj'); if (cards.length < 2) return;
-    /* Липка картка відклеюється, коли її низ (з margin) доходить до кінця списку. Картки різної висоти відклеювались
-       у різний час, і вищі «переганяли» стос. Добавляємо нижчим карткам margin-bottom до висоти найвищої
-       (і стільки ж від'ємного margin-top наступній, щоб відступи між картками не змінились): тепер стос
-       збирається в останню картку по черзі знизу вгору. offsetHeight не враховує scale. */
+    /* Стос як ScrollStack (reactbits.dev): картки липнуть сходинками (top = 14 + 12·i) і відклеюються ВСІ РАЗОМ.
+       Липка картка відклеюється, коли низ її margin-box доходить до кінця списку, тож кожній даємо margin-bottom
+       так, щоб top + висота + margin-bottom був однаковий (= в останньої картки); наступній — стільки ж від'ємного
+       margin-top, щоб відступи між картками не змінились (margin буває й від'ємний — у вищих карток).
+       Після останньої картки — «утримання» (.smm_obj-list::after): зібраний стос стоїть ще трохи й тоді їде вгору.
+       offsetHeight не враховує scale. */
+    var tops = [];
     function level() {
       cards.forEach(function (c) { c.style.marginBottom = ''; c.style.marginTop = ''; });
-      var hs = cards.map(function (c) { return c.offsetHeight; }), hMax = Math.max.apply(null, hs);
+      tops = cards.map(function (c) { return parseFloat(getComputedStyle(c).top) || 0; });
+      var ends = cards.map(function (c, i) { return tops[i] + c.offsetHeight; }), last = ends[ends.length - 1];
       cards.forEach(function (c, i) {
         if (i === cards.length - 1) return;
-        var d = hMax - hs[i]; if (!d) return;
+        var d = Math.round(last - ends[i]); if (!d) return;
         c.style.marginBottom = d + 'px'; cards[i + 1].style.marginTop = -d + 'px';
       });
     }
     level();
-    if ('ResizeObserver' in window) { var lt, ro = new ResizeObserver(function () { clearTimeout(lt); lt = setTimeout(level, 60); }); cards.forEach(function (c) { ro.observe(c); }); }   // самі картки: margin не міняє їхній розмір, тож без зациклення
-    else addEventListener('resize', level);
-    if (reduceMotion) return;
+    if ('ResizeObserver' in window) { var lt, ro = new ResizeObserver(function () { clearTimeout(lt); lt = setTimeout(function () { level(); fx(); }, 60); }); cards.forEach(function (c) { ro.observe(c); }); }   // самі картки: margin не міняє їхній розмір, тож без зациклення
+    else addEventListener('resize', function () { level(); fx(); });
     var ticking = false;
     function fx() {
-      ticking = false;
+      ticking = false; if (reduceMotion) return;
+      /* глибина картки = скільки наступних карток уже лягло на неї (0…n−1): що глибше, то менша, як у ScrollStack */
+      var rs = cards.map(function (c) { return c.getBoundingClientRect(); }), depth = cards.map(function () { return 0; });
+      for (var j = 1; j < cards.length; j++) {
+        var h = cards[j - 1].offsetHeight, start = tops[j - 1] + h, span = Math.max(1, h - (tops[j] - tops[j - 1]));
+        var cover = Math.min(1, Math.max(0, (start - rs[j].top) / span));
+        for (var i = 0; i < j; i++) depth[i] += cover;
+      }
       cards.forEach(function (c, i) {
-        var n = cards[i + 1], s = 1, f = 1;
-        if (n) {
-          var r = c.getBoundingClientRect(), rn = n.getBoundingClientRect(); var p = Math.min(1, Math.max(0, (r.bottom - rn.top) / r.height));
-          s = 1 - 0.06 * p;
-          f = Math.min(1, Math.max(0, (rn.top - r.top - 90) / 180));   // видно менше ~270px — вміст згасає, лишається чистий край картки
-        }
-        c.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : '';
+        var s = Math.max(0.84, 1 - 0.04 * depth[i]), f = 1, n = rs[i + 1];
+        if (n) f = Math.min(1, Math.max(0, (n.top - rs[i].top - 90) / 180));   // видно менше ~270px — вміст згасає, лишається чистий край картки
+        c.style.transform = s < 0.9995 ? 'scale(' + s.toFixed(4) + ')' : '';
         if (f < 1) c.style.setProperty('--smm-fade', f.toFixed(3)); else c.style.removeProperty('--smm-fade');
       });
     }
@@ -709,13 +715,15 @@
   function initVideos() {
     var sec = $('[data-smm-videos]'); if (!sec) return;
     var cards = $$('[data-smm-video]', sec).filter(function (c) { var id = ytId(c.getAttribute('data-smm-yt')); if (!id) { (c.closest('.w-dyn-item') || c).remove(); return false; } c.setAttribute('data-smm-yt', id); return true; });
+    if (cards.length) {
+      cards.forEach(function (c) {                   // CMS Child age — число; додаємо «рік / роки / років»
+        var ag = $('.smm_v-age', c), n = txt(ag);
+        if (ag && /^\d+$/.test(n)) ag.textContent = n + ' ' + plural(T.ageYears || ['рік', 'роки', 'років'], +n);
+      });
+      cards.forEach(function (c) { c.classList.add('has-poster'); c.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + c.getAttribute('data-smm-yt') + '/hqdefault.jpg)'; });
+    } else cards = cfgVideos(sec);
     if (!cards.length) return;                       // немає відео — блок прихований разом із заголовком (CSS)
     sec.classList.add('has-videos');
-    cards.forEach(function (c) {                     // CMS Child age — число; додаємо «рік / роки / років»
-      var ag = $('.smm_v-age', c), n = txt(ag);
-      if (ag && /^\d+$/.test(n)) ag.textContent = n + ' ' + plural(T.ageYears || ['рік', 'роки', 'років'], +n);
-    });
-    cards.forEach(function (c) { c.classList.add('has-poster'); c.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + c.getAttribute('data-smm-yt') + '/hqdefault.jpg)'; });
     var vs = $('[data-smm-vs]', sec), ticking = false;
     function fx() {
       ticking = false; if (!vs) return;
@@ -724,15 +732,47 @@
     }
     if (vs && !reduceMotion) { vs.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(fx); } }, { passive: true }); fx(); }
   }
+  /* CMS-список порожній → картки з CFG.videos[мова]: { id, who, line?, src (mp4), poster } */
+  function cfgVideos(sec) {
+    var list = ((CFG.videos || {})[LOCALE] || []).filter(function (v) { return v && v.src; }); if (!list.length) return [];
+    var vs = doc.createElement('div'); vs.className = 'smm_vs'; vs.setAttribute('data-smm-vs', ''); vs.setAttribute('role', 'list');
+    list.forEach(function (v, i) {
+      var it = doc.createElement('div'), c = doc.createElement('div');
+      it.className = 'smm_vitem'; it.setAttribute('role', 'listitem');
+      c.className = 'smm_vcard'; c.setAttribute('data-smm-video', ''); c.setAttribute('data-smm-src', v.src); c.setAttribute('data-smm-vid', v.id || 'video_' + (i + 1));
+      c.innerHTML = '<div class="smm_v-line"></div><div class="smm_v-play" role="button" tabindex="0">▶</div><div class="smm_v-who"><div class="smm_v-name"></div><div class="smm_v-age"></div></div>';
+      $('.smm_v-line', c).textContent = v.line || '';
+      $('.smm_v-name', c).textContent = v.who || '';
+      if (!v.who) $('.smm_v-who', c).remove();
+      $('.smm_v-play', c).setAttribute('aria-label', (T.videoPlay || 'Відтворити відео') + (v.who ? ': ' + v.who : ''));
+      if (v.poster) { c.classList.add('has-poster'); c.setAttribute('data-smm-poster', v.poster); c.style.backgroundImage = 'url("' + String(v.poster).replace(/"/g, '%22') + '")'; }
+      it.appendChild(c); vs.appendChild(it);
+    });
+    ($('[data-smm-vwrap]', sec) || sec).appendChild(vs);
+    vs.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('smm_v-play')) { e.preventDefault(); playVideo(e.target.closest('[data-smm-video]')); } });
+    return $$('[data-smm-video]', vs);
+  }
   function playVideo(card) {
-    var id = card.getAttribute('data-smm-yt'); if (!id || card.classList.contains('is-playing')) return;
-    $$('[data-smm-video].is-playing').forEach(function (c) { c.classList.remove('is-playing'); var f = $('iframe', c); if (f) f.remove(); });
-    var f = doc.createElement('iframe');
-    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&modestbranding=1&cc_load_policy=1&hl=' + LOCALE + '&cc_lang_pref=' + LOCALE;
-    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', ''); f.title = [txt($('.smm_v-name', card)), txt($('.smm_v-age', card))].filter(Boolean).join(', ') || txt($('.smm_v-who', card)) || 'video';
-    card.appendChild(f); card.classList.add('is-playing');
+    var id = card.getAttribute('data-smm-yt'), src = card.getAttribute('data-smm-src');
+    if ((!id && !src) || card.classList.contains('is-playing')) return;
+    $$('[data-smm-video].is-playing').forEach(function (c) {
+      c.classList.remove('is-playing');
+      $$('iframe, video', c).forEach(function (m) { try { if (m.pause) m.pause(); } catch (e) {} m.parentNode.removeChild(m); });
+    });
+    var title = [txt($('.smm_v-name', card)), txt($('.smm_v-age', card))].filter(Boolean).join(', ') || txt($('.smm_v-who', card)) || 'video', m;
+    if (src) {                                       // mp4 з allright.com (як на /uk/10thbirthday)
+      m = doc.createElement('video'); m.src = src; m.controls = true; m.autoplay = true; m.playsInline = true;
+      m.setAttribute('playsinline', ''); m.setAttribute('preload', 'auto'); m.setAttribute('aria-label', title);
+      if (card.getAttribute('data-smm-poster')) m.poster = card.getAttribute('data-smm-poster');
+    } else {
+      m = doc.createElement('iframe');
+      m.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&modestbranding=1&cc_load_policy=1&hl=' + LOCALE + '&cc_lang_pref=' + LOCALE;
+      m.allow = 'autoplay; encrypted-media; picture-in-picture'; m.setAttribute('allowfullscreen', ''); m.title = title;
+    }
+    card.appendChild(m); card.classList.add('is-playing');
+    if (src) { var pr = m.play && m.play(); if (pr && pr.catch) pr.catch(function () {}); }
     try { card.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); } catch (e) {}
-    track('smm_video_play', { id: id });
+    track('smm_video_play', { id: id || card.getAttribute('data-smm-vid') });
   }
 
   /* ---------------------------------------------------------------- ціни як на allright.com (payment-plans) */
