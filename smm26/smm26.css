@@ -1,6 +1,6 @@
 /* SMM26 L1 + квіз (/{мова}/self-social) — увесь вигляд сторінки. Класи smm_* у Webflow — лише заглушки.
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
-   плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
+   плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, блок тем на світлому персиковому градієнті (Figma section_how), темні смуги відео/цін/підвалу.
    Картки предметів — стиль «Big numbers» з того ж макета: бузковий градієнт, біла рамка 1px, заокруглення 32px, багатошарова фіолетова тінь.
    Картки «Що зупиняє батьків» — стиль «card card__pad»: той самий градієнт і тінь, радіус 40px, фото 23px; шрифти й кольори тексту — як у D; без нумерації.
    У стосі вміст накритої картки згасає (--smm-fade зі smm26.js), щоб над наступною карткою виднівся лише край, а не уривки фото.
@@ -82,7 +82,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_h2{margin:0 0 20px;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
 
 /* «Що зазвичай зупиняє батьків» — картки, що накладаються під час прокрутки (масштаб ставить smm26.js) */
-.smm_objs{padding-bottom:8px;border-image:linear-gradient(180deg,rgba(251,246,214,0) 0,rgba(251,246,214,0) 82%,#fbf6d6 100%) fill 0//0 100vmax}
+.smm_objs{padding-bottom:8px;border-image:linear-gradient(180deg,rgba(249,248,251,0) 0,rgba(249,248,251,0) 82%,#f9f8fb 100%) fill 0//0 100vmax}
 .smm_obj-h{margin:0;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
 .smm_obj-pill{display:inline-block;margin:6px 0 24px;padding:0 .18em 2px;background:var(--smm-violet);color:#fff;font:900 24px/1.2 var(--smm-font);letter-spacing:-.02em}
 .smm_obj-list{display:flex;flex-direction:column;gap:16px}
@@ -100,7 +100,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_copied.is-on{display:block}
 
 /* «Інші теми» — жовтий блок, картки двома колонками різної висоти */
-.smm_topics-sec{padding-top:40px;padding-bottom:44px;border-image:linear-gradient(180deg,#fbf6d6 0,#f5ed78 22%,#f8e9a0 62%,#ffe1c4 100%) fill 0//0 100vmax}
+.smm_topics-sec{padding-top:40px;padding-bottom:44px;border-image:linear-gradient(180deg,#f9f8fb 0,#fff2e5 50%,#f9f8fb 100%) fill 0//0 100vmax}   /* фон як section_how у Figma All Right (1:334) */
 .smm_topics{display:flex;gap:12px;overflow-x:auto;margin:0 calc(-1 * var(--smm-pad));padding:6px var(--smm-pad) 24px;scroll-snap-type:x mandatory;scroll-padding-inline:var(--smm-pad);scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .smm_topics::-webkit-scrollbar{display:none}
 /* «Інші теми» — горизонтальний слайдер, як у прототипі: картки 210×250, прокрутка з прилипанням до лівого краю */
