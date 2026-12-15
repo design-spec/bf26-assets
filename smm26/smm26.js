@@ -215,6 +215,7 @@
   function go(step, push) {
     if (!scr(step)) { console.warn('[smm26] no screen', step); return; }
     if (push !== false && S.step) S.hist.push(S.step);
+    root.setAttribute('data-smm-dir', S.goBack ? 'b' : 'f'); S.goBack = false;   // напрям переходу для анімації екранів (CSS)
     S.step = step;
     $$('.smm_scr', quiz).forEach(function (el) { el.classList.toggle('is-on', el.getAttribute('data-smm-step') === step); });
     root.setAttribute('data-smm-at', step);
@@ -233,7 +234,7 @@
     if (S.sending) return;
     if (!S.hist.length) { closeQuiz(fromPop); return; }
     track('smm_quiz_back', { subject: S.subj, step: S.step });
-    go(S.hist.pop(), false);
+    S.goBack = true; go(S.hist.pop(), false);
   }
 
   function next() {
