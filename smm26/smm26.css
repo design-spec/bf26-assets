@@ -1,6 +1,7 @@
 /* SMM26 L1 + квіз (/{мова}/self-social) — увесь вигляд сторінки. Класи smm_* у Webflow — лише заглушки.
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
    плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
+   Шапка — як у Figma All Right (Body_Individual-lessons): скляна «таблетка» з внутрішнім світлом і м'якою фіолетовою тінню, кнопка «Вхід» з фіолетовою обвідкою.
    Кнопки помаранчеві з білим текстом, при наведенні заливаються фіолетовим. Мобільна колонка до 480px; десктоп — окремий етап.
    Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-dir (напрям переходу f|b),
    data-smm-tab (вкладка цін), data-smm-open, data-smm-agegroup. Анімації — лише без prefers-reduced-motion; прив'язані до скролу — лише там, де їх підтримує браузер. */
@@ -14,7 +15,7 @@
   --smm-ease:cubic-bezier(.19,1,.22,1);
 }
 html[data-smm]{background:#fff}
-html[data-smm] body{margin:0;background:#fff linear-gradient(180deg,#9a6cf0 0,#b38ef3 140px,#d6c3fa 300px,#ebe1fd 470px,#f6f1fe 640px,#fff 820px) no-repeat 0 0/100% 820px;color:var(--smm-ink);font-family:var(--smm-font);-webkit-font-smoothing:antialiased}
+html[data-smm] body{display:flow-root;margin:0;background:#fff linear-gradient(180deg,#9a6cf0 0,#b38ef3 140px,#d6c3fa 300px,#ebe1fd 470px,#f6f1fe 640px,#fff 820px) no-repeat 0 0/100% 820px;color:var(--smm-ink);font-family:var(--smm-font);-webkit-font-smoothing:antialiased}
 html[data-smm-open] body{overflow:hidden}
 html[data-smm] [class*="smm_"],html[data-smm] [class*="smm_"] *{box-sizing:border-box}
 
@@ -35,11 +36,12 @@ html[data-smm] [class*="smm_"],html[data-smm] [class*="smm_"] *{box-sizing:borde
 html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz a:focus-visible,.smm_inp:focus-visible{outline:3px solid var(--smm-violet);outline-offset:2px}
 
 /* Шапка — біла напівпрозора «таблетка» */
-.smm_header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);max-width:448px;height:50px;margin:16px auto 0;padding:0 5px 0 16px;border-radius:999px;background:rgba(255,255,255,.88);box-shadow:0 4px 14px -6px rgba(60,20,120,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.smm_header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);max-width:448px;height:56px;margin:16px auto 0;padding:0 8px 0 16px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(151,98,253,.05),0 4px 8px rgba(151,98,253,.05),inset 0 1px 2px #fff,inset 0 -1px 2px rgba(20,0,26,.1);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .smm_logo{display:block;width:128px;height:24px;color:var(--smm-ink);line-height:0}
 .smm_logo svg{width:100%;height:100%}
-.smm_header .smm_logo{color:var(--smm-violet)}
-.smm_login{display:inline-flex;align-items:center;height:40px;padding:0 20px;border-radius:999px;background:var(--smm-ink);color:#fff;font:700 15px/1 var(--smm-font);text-decoration:none}
+.smm_header .smm_logo{color:#9762fd}
+.smm_login{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;box-sizing:border-box;border:2px solid #9762fd;border-radius:24px;background:transparent;color:#9762fd;font:500 16px/1.5 var(--smm-font);text-decoration:none;transition:background-color .2s}
+.smm_login:hover{background:rgba(151,98,253,.08)}
 
 /* Hero: заголовок на плашках + лисеня, нижче — картки предметів на сірій смузі */
 .smm_hero{padding-top:20px;padding-left:16px;padding-right:16px}
