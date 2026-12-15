@@ -2,7 +2,7 @@
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
    плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
    Картки предметів — стиль «Big numbers» з того ж макета: бузковий градієнт, біла рамка 1px, заокруглення 32px, багатошарова фіолетова тінь.
-   Картки «Що зупиняє батьків» — стиль «card card__pad»: той самий градієнт і тінь, радіус 40px, фото з радіусом 16px, заголовок 600, текст 400; лічильник — фіолетова наліпка, як «AI Tutor».
+   Картки «Що зупиняє батьків» — стиль «card card__pad»: той самий градієнт і тінь, радіус 40px, фото з радіусом 16px, заголовок 600, текст 400; без нумерації.
    Шапка — як у Figma All Right (Body_Individual-lessons): скляна «таблетка» з внутрішнім світлом і м'якою фіолетовою тінню, кнопка «Вхід» з фіолетовою обвідкою.
    Кнопки помаранчеві з білим текстом, при наведенні заливаються фіолетовим. Мобільна колонка до 480px; десктоп — окремий етап.
    Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-dir (напрям переходу f|b),
@@ -82,9 +82,8 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_objs{padding-bottom:56px;border-image:linear-gradient(180deg,rgba(251,246,214,0) 0,rgba(251,246,214,0) 82%,#fbf6d6 100%) fill 0//0 100vmax}
 .smm_obj-h{margin:0;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
 .smm_obj-pill{display:inline-block;margin:6px 0 24px;padding:0 .18em 2px;background:var(--smm-violet);color:#fff;font:900 24px/1.2 var(--smm-font);letter-spacing:-.02em}
-.smm_obj-list{counter-reset:smm-obj;display:flex;flex-direction:column;gap:16px}
-.smm_obj{counter-increment:smm-obj;position:sticky;top:calc(14px + var(--i,0) * 12px);border:1px solid #fff;border-radius:40px;background:var(--smm-card-grad);padding:16px 16px 24px;overflow:hidden;transform-origin:50% 0;box-shadow:0 -8px 20px -14px rgba(151,98,253,.35),var(--smm-card-shdw);will-change:transform}
-.smm_obj::before{content:counter(smm-obj,decimal-leading-zero) " / 05";position:absolute;z-index:2;top:28px;left:28px;padding:3px 8px;border:.5px solid #fff;border-radius:999px;background:#9762fd;color:#fff;font:600 12px/1.2 var(--smm-font);box-shadow:0 1px 1px rgba(0,0,0,.05),0 2px 2px rgba(0,0,0,.15);rotate:-2deg}
+.smm_obj-list{display:flex;flex-direction:column;gap:16px}
+.smm_obj{position:sticky;top:calc(14px + var(--i,0) * 12px);border:1px solid #fff;border-radius:40px;background:var(--smm-card-grad);padding:16px 16px 24px;overflow:hidden;transform-origin:50% 0;box-shadow:0 -8px 20px -14px rgba(151,98,253,.35),var(--smm-card-shdw);will-change:transform}
 .smm_obj.is-sel{box-shadow:inset 0 0 0 2px var(--smm-violet)}
 .smm_obj-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--smm-violet-pale)}
 .smm_obj-body{padding:24px 8px 0;display:flex;flex-direction:column;gap:12px}
