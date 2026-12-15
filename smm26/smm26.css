@@ -86,7 +86,15 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_vcard.has-poster::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,3,48,.55),rgba(22,3,48,0) 40%,rgba(22,3,48,0) 70%,rgba(22,3,48,.6))}
 .smm_vcard.has-poster .smm_v-line,.smm_vcard.has-poster .smm_v-who{color:#fff}
 .smm_v-line{position:relative;font:800 13.5px/1.35 var(--smm-font);color:var(--smm-ink)}
-.smm_v-who{position:relative;font:700 14px/1.3 var(--smm-font);color:var(--smm-ink-2)}
+.smm_v-who{position:relative;margin-top:auto;font:700 14px/1.3 var(--smm-font);color:var(--smm-ink-2)}
+.smm_v-name,.smm_v-age{display:inline}
+.smm_v-age:not(:empty)::before{content:", "}
+.smm_v-name:empty+.smm_v-age::before{content:none}
+.smm_v-line:empty{display:none}
+/* Webflow CMS: DynamoList = .smm_vs, DynamoItem = .smm_vitem; порожній стан не показуємо */
+.smm_vitem{flex:0 0 212px;scroll-snap-align:center}
+.smm_vitem>.smm_vcard{width:100%;scroll-snap-align:none}
+.smm_videos-sec .w-dyn-empty{display:none}
 .smm_v-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--smm-orange);color:#fff;display:grid;place-items:center;font:900 22px/1 var(--smm-font);padding-left:4px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(22,3,48,.5)}
 .smm_vcard iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .smm_vcard.is-playing .smm_v-play,.smm_vcard.is-playing .smm_v-line,.smm_vcard.is-playing .smm_v-who{display:none}
@@ -154,7 +162,7 @@ html[data-smm-noprog] .smm_q-logo{display:block}
 html[data-smm-noprog] .smm_q-top::after{content:"";flex:0 0 40px}
 .smm_q-wform{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
 .smm_q-form{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
-.smm_q-done,.smm_q-fail{display:none!important}
+.smm_q-done,.smm_q-fail,.smm_q-wform>.w-form-done,.smm_q-wform>.w-form-fail{display:none!important}
 .smm_scr{display:none;flex:1;min-height:0;flex-direction:column}
 .smm_scr.is-on{display:flex}
 .smm_scr-main{flex:1;min-height:0;overflow-y:auto;padding:6px 22px 20px;-webkit-overflow-scrolling:touch}

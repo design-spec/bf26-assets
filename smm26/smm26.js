@@ -159,6 +159,8 @@
       a.href = 'https://allright.com/legal/' + a.getAttribute('data-smm-legal') + '/' + lang + '.pdf';
     });
     $$('.smm_obj').forEach(function (c, i) { c.style.setProperty('--i', String(i)); });
+    // placeholder у Webflow — зарезервований атрибут: текст лежить у data-smm-ph
+    $$('[data-smm-ph]').forEach(function (el) { if (!el.getAttribute('placeholder')) el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
     // Webflow обрізає пробіли на межах вбудованих елементів («Від237 ₴за урок») — повертаємо їх
     var W = /[0-9A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF\u02BC]/;
     $$('[class*="smm_"] span, [class*="smm_"] strong, [class*="smm_"] b, [class*="smm_"] em, [class*="smm_"] a').forEach(function (el) {
@@ -683,9 +685,13 @@
   function ytId(v) { var m = String(v || '').match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(v || '').trim()) ? String(v).trim() : ''); }
   function initVideos() {
     var sec = $('[data-smm-videos]'); if (!sec) return;
-    var cards = $$('[data-smm-video]', sec).filter(function (c) { var id = ytId(c.getAttribute('data-smm-yt')); if (!id) { c.remove(); return false; } c.setAttribute('data-smm-yt', id); return true; });
+    var cards = $$('[data-smm-video]', sec).filter(function (c) { var id = ytId(c.getAttribute('data-smm-yt')); if (!id) { (c.closest('.w-dyn-item') || c).remove(); return false; } c.setAttribute('data-smm-yt', id); return true; });
     if (!cards.length) return;                       // немає відео — блок прихований разом із заголовком (CSS)
     sec.classList.add('has-videos');
+    cards.forEach(function (c) {                     // CMS Child age — число; додаємо «рік / роки / років»
+      var ag = $('.smm_v-age', c), n = txt(ag);
+      if (ag && /^\d+$/.test(n)) ag.textContent = n + ' ' + plural(T.ageYears || ['рік', 'роки', 'років'], +n);
+    });
     cards.forEach(function (c) { c.classList.add('has-poster'); c.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + c.getAttribute('data-smm-yt') + '/hqdefault.jpg)'; });
     var vs = $('[data-smm-vs]', sec), ticking = false;
     function fx() {
@@ -700,7 +706,7 @@
     $$('[data-smm-video].is-playing').forEach(function (c) { c.classList.remove('is-playing'); var f = $('iframe', c); if (f) f.remove(); });
     var f = doc.createElement('iframe');
     f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&modestbranding=1&cc_load_policy=1&hl=' + LOCALE + '&cc_lang_pref=' + LOCALE;
-    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', ''); f.title = txt($('.smm_v-who', card)) || 'video';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', ''); f.title = [txt($('.smm_v-name', card)), txt($('.smm_v-age', card))].filter(Boolean).join(', ') || txt($('.smm_v-who', card)) || 'video';
     card.appendChild(f); card.classList.add('is-playing');
     try { card.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); } catch (e) {}
     track('smm_video_play', { id: id });
