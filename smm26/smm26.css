@@ -1,6 +1,6 @@
 /* SMM26 L1 + квіз (/{мова}/self-social) — увесь вигляд сторінки. Класи smm_* у Webflow — лише заглушки.
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
-   фіолетовий градієнт угорі, заголовок на кольорових плашках, білі картки предметів на сірій смузі, жовтий блок тем, темні смуги відео/цін/підвалу.
+   плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
    Кнопки помаранчеві з білим текстом, при наведенні заливаються фіолетовим. Мобільна колонка до 480px; десктоп — окремий етап.
    Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-dir (напрям переходу f|b),
    data-smm-tab (вкладка цін), data-smm-open, data-smm-agegroup. Анімації — лише без prefers-reduced-motion; прив'язані до скролу — лише там, де їх підтримує браузер. */
@@ -14,7 +14,7 @@
   --smm-ease:cubic-bezier(.19,1,.22,1);
 }
 html[data-smm]{background:#fff}
-html[data-smm] body{margin:0;background:#fff linear-gradient(180deg,#9a6cf0 0,#c4a8f6 130px,#efe6fd 230px,#fff 290px) no-repeat 0 0/100% 290px;color:var(--smm-ink);font-family:var(--smm-font);-webkit-font-smoothing:antialiased}
+html[data-smm] body{margin:0;background:#fff linear-gradient(180deg,#9a6cf0 0,#b38ef3 140px,#d6c3fa 300px,#ebe1fd 470px,#f6f1fe 640px,#fff 820px) no-repeat 0 0/100% 820px;color:var(--smm-ink);font-family:var(--smm-font);-webkit-font-smoothing:antialiased}
 html[data-smm-open] body{overflow:hidden}
 html[data-smm] [class*="smm_"],html[data-smm] [class*="smm_"] *{box-sizing:border-box}
 
@@ -50,8 +50,8 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_h1-v,.smm_h1-o{padding:0 12px 4px;font-size:1.12em;line-height:1.08;color:#fff}
 .smm_h1-v{margin-top:12px;background:var(--smm-violet);rotate:-2deg}
 .smm_h1-o{margin:-4px 0 0 10px;background:var(--smm-orange)}
-.smm_subjects{position:relative;display:flex;flex-direction:column;gap:14px;margin:0 -6px;padding:16px 0 14px;background:var(--smm-band);box-shadow:0 0 0 100vmax var(--smm-band);clip-path:inset(0 -100vmax)}
-.smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border-radius:28px;background:var(--smm-card);color:var(--smm-ink);text-decoration:none;box-shadow:0 4px 0 var(--smm-line);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
+.smm_subjects{position:relative;display:flex;flex-direction:column;gap:14px;margin:0 -6px;padding:8px 0 14px}
+.smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border-radius:28px;background:var(--smm-card);color:var(--smm-ink);text-decoration:none;box-shadow:0 4px 0 rgba(130,60,220,.14),0 14px 28px -18px rgba(60,20,120,.45);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
 .smm_subj::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--smm-violet);transform:translateY(102%);transition:transform .6s var(--smm-ease)}
 .smm_subj:active{transform:scale(.985)}
 .smm_subj-ic{flex:0 0 72px;height:72px;border-radius:22px;display:grid;place-items:center;font:900 25px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
@@ -74,7 +74,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_h2{margin:0 0 20px;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
 
 /* «Що зазвичай зупиняє батьків» — картки, що накладаються під час прокрутки (масштаб ставить smm26.js) */
-.smm_objs{padding-bottom:30px;background:radial-gradient(120% 40% at 100% 0%,#f1e8ff 0%,rgba(241,232,255,0) 60%),radial-gradient(90% 35% at 0% 85%,#fff0e2 0%,rgba(255,240,226,0) 60%)}
+.smm_objs{padding-bottom:56px;border-image:linear-gradient(180deg,rgba(251,246,214,0) 0,rgba(251,246,214,0) 82%,#fbf6d6 100%) fill 0//0 100vmax}
 .smm_obj-h{margin:0;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
 .smm_obj-pill{display:inline-block;margin:6px 0 24px;padding:0 .18em 2px;background:var(--smm-violet);color:#fff;font:900 24px/1.2 var(--smm-font);letter-spacing:-.02em}
 .smm_obj-list{counter-reset:smm-obj;display:flex;flex-direction:column;gap:16px}
@@ -91,7 +91,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_copied.is-on{display:block}
 
 /* «Інші теми» — жовтий блок, картки двома колонками різної висоти */
-.smm_topics-sec{padding-top:40px;padding-bottom:44px;border-image:linear-gradient(170deg,#f3ec62 0%,#fbe9a8 55%,#ffe1c4 100%) fill 0//0 100vmax}
+.smm_topics-sec{padding-top:40px;padding-bottom:44px;border-image:linear-gradient(180deg,#fbf6d6 0,#f5ed78 22%,#f8e9a0 62%,#ffe1c4 100%) fill 0//0 100vmax}
 .smm_topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:34px 170px 12px 14px 12px 170px 34px;column-gap:12px}
 .smm_topic{--dx:70px;--dr:-10deg;position:relative;display:block;min-width:0;border-radius:8px;overflow:hidden;color:var(--smm-ink);text-decoration:none;background:#ffd2a8;box-shadow:-14px 0 24px rgba(12,12,12,.22)}
 .smm_topic:nth-child(1){grid-area:1/1/5/2}
@@ -180,7 +180,7 @@ html[data-smm-tab="math"] .smm_perks [data-smm-for]:not([data-smm-for~="math"]){
 .smm_fcopy{font:500 12px/1.3 var(--smm-mono);color:#bfbfbf}
 
 /* ============================== Квіз — оверлей на весь екран ============================== */
-.smm_quiz{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;overflow:hidden;background:radial-gradient(110% 45% at 100% 0%,#e9dcfd 0%,rgba(233,220,253,0) 65%),radial-gradient(80% 35% at 0% 100%,#ffead6 0%,rgba(255,234,214,0) 70%),#fff;color:var(--smm-ink);font-family:var(--smm-font);height:100%;height:100dvh}
+.smm_quiz{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#ece2fd 0,#f7f3fe 22%,#fff 42%,#fff 72%,#fff4ea 100%);color:var(--smm-ink);font-family:var(--smm-font);height:100%;height:100dvh}
 html[data-smm-open] .smm_quiz{display:flex}
 @media (min-width:600px){.smm_quiz{left:50%;right:auto;width:var(--smm-col);transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(12,12,12,.5)}}
 .smm_q-top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 10px;min-height:64px}
