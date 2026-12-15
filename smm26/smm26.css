@@ -2,8 +2,9 @@
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
    плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
    Картки предметів — стиль «Big numbers» з того ж макета: бузковий градієнт, біла рамка 1px, заокруглення 32px, багатошарова фіолетова тінь.
-   Картки «Що зупиняє батьків» — стиль «card card__pad»: той самий градієнт і тінь, радіус 40px, фото з радіусом 16px; шрифти й кольори тексту — як у D; без нумерації.
+   Картки «Що зупиняє батьків» — стиль «card card__pad»: той самий градієнт і тінь, радіус 40px, фото 23px; шрифти й кольори тексту — як у D; без нумерації.
    У стосі вміст накритої картки згасає (--smm-fade зі smm26.js), щоб над наступною карткою виднівся лише край, а не уривки фото.
+   Радіуси вкладених елементів: внутрішній = зовнішній − рамка − відступ (картка предмета 32−1−14 = 17 у квадрата; картка «Що зупиняє» 40−1−16 = 23 у фото).
    Шапка — як у Figma All Right (Body_Individual-lessons): скляна «таблетка» з внутрішнім світлом і м'якою фіолетовою тінню, кнопка «Вхід» з фіолетовою обвідкою.
    Кнопки помаранчеві з білим текстом, при наведенні заливаються фіолетовим. Мобільна колонка до 480px; десктоп — окремий етап.
    Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-dir (напрям переходу f|b),
@@ -60,7 +61,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border:1px solid #fff;border-radius:32px;background:var(--smm-card-grad);color:var(--smm-ink);text-decoration:none;box-shadow:var(--smm-card-shdw);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
 .smm_subj::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--smm-violet);transform:translateY(102%);transition:transform .6s var(--smm-ease)}
 .smm_subj:active{transform:scale(.985)}
-.smm_subj-ic{flex:0 0 72px;height:72px;border-radius:22px;display:grid;place-items:center;font:900 25px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
+.smm_subj-ic{flex:0 0 72px;height:72px;border-radius:17px;display:grid;place-items:center;font:900 25px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
 .smm_subj[data-smm-subj="de"] .smm_subj-ic{background:var(--smm-red)}
 .smm_subj[data-smm-subj="math"] .smm_subj-ic{background:var(--smm-green-d)}
 .smm_subj-txt{flex:1;min-width:0}
@@ -87,7 +88,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_obj{position:sticky;top:calc(14px + var(--i,0) * 12px);border:1px solid #fff;border-radius:40px;background:var(--smm-card-grad);padding:16px 16px 24px;overflow:hidden;transform-origin:50% 0;box-shadow:0 -6px 14px -10px rgba(20,0,26,.16),var(--smm-card-shdw);will-change:transform}
 .smm_obj>*{filter:opacity(var(--smm-fade,1))}
 .smm_obj.is-sel{box-shadow:inset 0 0 0 2px var(--smm-violet)}
-.smm_obj-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:16px;background:var(--smm-violet-pale)}
+.smm_obj-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:23px;background:var(--smm-violet-pale)}
 .smm_obj-body{padding:16px 8px 0;display:flex;flex-direction:column;gap:10px}
 .smm_obj-title{margin:0;font:900 22px/1.2 var(--smm-font);letter-spacing:-.01em}
 .smm_obj-text{margin:0;font:500 15px/1.5 var(--smm-font);color:var(--smm-ink-2)}
