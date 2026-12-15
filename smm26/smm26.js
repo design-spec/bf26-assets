@@ -1,0 +1,841 @@
+/*!
+ * SMM26 L1 + квіз запису на пробний урок (/{мова}/self-social) — логіка сторінки для Webflow.
+ * Розмітка — у Webflow (класи smm_*, атрибути data-smm-*), вигляд — smm26.css, конфіг — window.SMM26_CONFIG (footer).
+ * Заявку створює allright.com/webflow/index.js (обробник form.onsubmit, POST /api/v1/users?go-to=true);
+ * у шляху є «self», тож index.js сам веде на вибір часу пробного (go-to). Відповідь ловимо обгорткою fetch (як NY26).
+ * Події Jitsu smm_* — каталог: Claude Doc «SMM L1 (self-social): події Jitsu».
+ * Дебаг: window.SMM26, ?smm_debug=1, ?_t2=1 (index.js лише пише payload у консоль), ?ab=a|b|off, ?s=en|de|math, ?smm_plans=sample.
+ */
+(function () {
+  'use strict';
+
+  var CFG = window.SMM26_CONFIG;
+  if (!CFG) { console.warn('[smm26] SMM26_CONFIG is missing'); return; }
+
+  var doc = document, root = doc.documentElement;
+  var params = new URLSearchParams(location.search);
+  var IS_PROD = /(^|\.)kid\.allright\.com$/.test(location.hostname);
+  var DEBUG = !!CFG.debug || params.has('smm_debug');
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_market', 'gclid', 'fbclid', 'ttclid'];
+  var SUBJECTS = ['en', 'de', 'math'];
+  var KID_STEPS = ['kid1', 'kid2', 'kid3', 'kid4'];
+  var K = { attr: 'smm26:attr', lead: 'smm26:lead' };
+  var QUIZ_VERSION = CFG.quizVersion || 'smm26_v1';
+  var PLANS_API = 'https://allright.com/api/v1/payment-plans';
+  root.setAttribute('data-smm', '');
+
+  /* ---------------------------------------------------------------- helpers */
+
+  function $(s, r) { return (r || doc).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); }
+  function log() { if (DEBUG) console.log.apply(console, ['[smm26]'].concat([].slice.call(arguments))); }
+  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function uuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+    });
+  }
+  var store = {
+    get: function (k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function scrollToEl(el, offset) {
+    if (!el) return;
+    var y = el.getBoundingClientRect().top + window.pageYOffset - (offset || 0);
+    window.scrollTo({ top: Math.max(0, y), behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  /* ---------------------------------------------------------------- locale */
+
+  function detectLocale() {
+    var seg = (location.pathname.split('/')[1] || '').toLowerCase();
+    if (CFG.locales[seg]) return seg;
+    var lang = (root.getAttribute('lang') || '').toLowerCase().split('-')[0];
+    return CFG.locales[lang] ? lang : CFG.defaultLocale;
+  }
+  var LOCALE = detectLocale();
+  var LOC = CFG.locales[LOCALE] || CFG.locales[CFG.defaultLocale];
+  var L = { code: LOCALE, phoneCode: LOC[0], phoneLen: LOC[1], eu: !!LOC[2] };
+  var T = merge(CFG.texts[CFG.defaultLocale], CFG.texts[LOCALE] || {});
+  root.setAttribute('lang', T.htmlLang || LOCALE);
+  if ((CFG.rtlLocales || []).indexOf(LOCALE) > -1) root.setAttribute('dir', 'rtl');
+  function tpl(s, v) { return String(s == null ? '' : s).replace(/\{(\w+)\}/g, function (m, k) { return v && k in v ? v[k] : m; }); }
+  // множина: uk/ru/sr/cs/sk/pl мають 3 форми [1, 2–4, 5+]; решта мов — [1, інше]
+  function plural(forms, n) {
+    if (!forms) return '';
+    if (typeof forms === 'string') return forms;
+    if (forms.length < 3) return forms[n === 1 ? 0 : 1];
+    var m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return forms[0];
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return forms[1];
+    return forms[2];
+  }
+
+  /* ---------------------------------------------------------------- attribution */
+
+  // Справжні мітки з адреси зберігаємо (перший рекламний перехід); значення за замовчуванням — лише якщо міток немає ніде
+  var ATTR = (function () {
+    var saved = store.get(K.attr) || {};
+    var fresh = ATTR_KEYS.some(function (k) { return params.get(k); });
+    if (fresh) ATTR_KEYS.forEach(function (k) { saved[k] = params.get(k) || ''; });
+    store.set(K.attr, saved);
+    return saved;
+  })();
+  function decodeSafe(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+  function hasCookieUtm() { return /utm_source/.test(decodeSafe(doc.cookie)); }
+  function attrValues() {
+    var out = {};
+    ATTR_KEYS.forEach(function (k) { out[k] = ATTR[k] || ''; });
+    if (!out.utm_source && !hasCookieUtm()) Object.keys(CFG.defaultUtm || {}).forEach(function (k) { if (!out[k]) out[k] = CFG.defaultUtm[k]; });
+    return out;
+  }
+  function isAdTraffic() { return ['utm_source', 'fbclid', 'gclid', 'ttclid'].some(function (k) { return params.get(k); }); }
+
+  /* ---------------------------------------------------------------- A/B на кнопках предметів (вимкнено, поки CFG.ab.on = false) */
+
+  var AB = CFG.ab || {}, abNew = false;
+  var abVariant = (function () {
+    if (!AB.id) return '';
+    var forced = (params.get('ab') || '').toLowerCase(), name = AB.id, re = new RegExp('(?:^|;\\s*)' + name + '=([ab])');
+    var expire = function (days) { return '; path=/; max-age=' + (days * 864e2) + '; SameSite=Lax'; };
+    if (forced === 'off') { doc.cookie = name + '=' + expire(0); return ''; }
+    if (forced === 'a' || forced === 'b') { doc.cookie = name + '=' + forced + expire(AB.days || 30); return forced; }
+    var m = doc.cookie.match(re);
+    if (m) return m[1];
+    if (!AB.on || !isAdTraffic() || /bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent)) return '';
+    var v = Math.random() < (AB.shareB == null ? 0.5 : AB.shareB) ? 'b' : 'a';
+    doc.cookie = name + '=' + v + expire(AB.days || 30);
+    abNew = true;
+    return v;
+  })();
+  if (abVariant) root.setAttribute('data-smm-ab', abVariant);
+
+  /* ---------------------------------------------------------------- analytics */
+
+  function safeConsent() { try { return !!CFG.consent.hasConsent(); } catch (e) { return false; } }
+  var consentOk = !L.eu || safeConsent();
+  var queue = [];
+  function track(name, p) {
+    var payload = merge({ locale: LOCALE, quiz_version: QUIZ_VERSION }, p || {});
+    if (abVariant && !('ab' in payload)) { payload.ab = abVariant; payload.ab_test = AB.id; }
+    if (!consentOk) { queue.push([name, payload]); log('queued (no consent)', name, payload); return; }
+    log(name, payload);
+    try { return CFG.analytics.send(name, payload); } catch (e) { return undefined; }
+  }
+  // Перед переходом зі сторінки: дочекатися відправки подій (Promise від Jitsu), але не довше maxMs
+  function settle(list, maxMs) {
+    var ps = (list || []).filter(function (x) { return x && typeof x.then === 'function'; });
+    return new Promise(function (done) {
+      if (!ps.length || typeof Promise.all !== 'function') { setTimeout(done, 250); return; }
+      var t = setTimeout(done, maxMs || CFG.leaveWaitMs || 1000);
+      Promise.all(ps.map(function (p) { return p.then(null, function () {}); })).then(function () { clearTimeout(t); done(); });
+    });
+  }
+  function onConsent(ok) {
+    if (ok) { consentOk = true; while (queue.length) { var q = queue.shift(); log(q[0], q[1]); CFG.analytics.send(q[0], q[1]); } }
+    else queue.length = 0;
+  }
+  addEventListener('CookiebotOnAccept', function () { if (L.eu) onConsent(safeConsent()); });
+  addEventListener('CookiebotOnDecline', function () { if (L.eu) onConsent(false); });
+
+  /* ---------------------------------------------------------------- static content */
+
+  var LOGO = CFG.logoSvg || '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 30" aria-hidden="true" focusable="false"> <path fill-rule="evenodd" clip-rule="evenodd" d="M99.816 10.364c0 2.85-1.64 5.135-4.257 6.16l3.128 4.08c.438.58.675 1.152.675 1.682 0 .682-.245 1.273-.677 1.694-.432.421-1.038.66-1.738.66-.83 0-1.493-.361-2.01-1.023l-.001-.001-4.712-6.218h-2.857v4.77c0 1.438-1.06 2.472-2.536 2.472-1.447 0-2.506-1.036-2.506-2.471V5.919c0-1.408 1.06-2.441 2.506-2.441h7.16c2.309 0 4.174.63 5.64 1.906 1.468 1.28 2.184 2.956 2.184 4.98zm18.244 12.804c1.834 0 3.339-.513 4.471-1.551-.039 1.233-.463 2.178-1.197 2.825-.774.68-1.919 1.055-3.395 1.055-1.442 0-2.889-.373-4.375-1.125l-.006-.004-.007-.002c-.486-.208-.913-.341-1.262-.341-.578 0-1.073.194-1.423.543-.35.35-.539.837-.539 1.398 0 .763.414 1.382 1.188 1.823 1.823 1.143 4.1 1.708 6.787 1.708 2.852 0 5.089-.808 6.679-2.449 1.585-1.635 2.383-3.838 2.383-6.557v-9.567c0-.638-.23-1.192-.631-1.587s-.962-.62-1.603-.62c-1.085 0-1.914.66-2.164 1.63-1.266-1.177-2.856-1.777-4.755-1.777-2.313 0-4.241.693-5.765 2.118h-.001l-.001.001c-1.492 1.423-2.238 3.184-2.238 5.268 0 2 .749 3.701 2.27 5.123h.001l.001.001c1.521 1.392 3.387 2.087 5.582 2.087zm4.624-7.181c0 .94-.366 1.74-1.11 2.41-.713.64-1.628.977-2.729.977-1.098 0-2.013-.336-2.758-.976-.714-.67-1.08-1.47-1.08-2.411 0-.943.367-1.742 1.08-2.381.744-.67 1.659-1.006 2.758-1.006 1.101 0 2.014.337 2.726 1.003l.003.003.003.002c.741.639 1.107 1.437 1.107 2.379zm32.33 2.679v-5.919h3.024c.579 0 1.073-.194 1.423-.544.35-.348.539-.837.539-1.397s-.189-1.049-.539-1.398c-.35-.35-.844-.543-1.423-.543h-3.024V7.42c0-.68-.235-1.265-.661-1.68-.426-.414-1.025-.644-1.724-.644-.697 0-1.303.23-1.736.643-.434.414-.679.999-.679 1.68v1.445h-1.029c-.591 0-1.093.193-1.449.542-.354.35-.543.838-.543 1.399 0 .56.189 1.05.543 1.398.356.35.858.543 1.449.543h1.029v7.008c0 1.574.506 2.839 1.44 3.71.931.869 2.265 1.322 3.876 1.322.985 0 1.911-.12 2.777-.361l.007-.002.007-.003c.525-.186.94-.456 1.224-.814.285-.36.425-.796.425-1.291 0-.59-.198-1.09-.574-1.44-.377-.35-.909-.53-1.539-.53-.041 0-.116.01-.185.019h-.004l-.054.008-.241.033a6.11 6.11 0 01-.725.057c-.581 0-.975-.158-1.23-.436-.257-.282-.404-.725-.404-1.361zM87.367 7.684h4.05c1.063 0 1.9.304 2.469.811.567.505.887 1.229.887 2.105 0 .876-.32 1.6-.887 2.105-.57.506-1.406.81-2.468.81h-4.05V7.685zm17.811-.118c1.65 0 2.839-1.115 2.839-2.677 0-1.53-1.187-2.677-2.839-2.677-1.68 0-2.869 1.145-2.869 2.677 0 .773.293 1.446.805 1.925.512.478 1.231.752 2.064.752zm0 1.151c-.715 0-1.33.247-1.765.676-.436.428-.681 1.026-.681 1.707v11.157c0 .681.245 1.28.681 1.708.435.428 1.05.675 1.765.675.702 0 1.309-.248 1.74-.676.431-.428.676-1.026.676-1.707V11.1c0-.681-.245-1.279-.676-1.707-.431-.428-1.038-.676-1.74-.676zm34.861-.147c-1.951 0-3.517.66-4.655 2.003V5.654c0-1.32-1.031-2.323-2.386-2.323-.697 0-1.304.23-1.736.643-.434.414-.679.998-.679 1.68v16.632c0 .682.245 1.273.677 1.694.432.421 1.039.66 1.738.66.7 0 1.3-.24 1.725-.662.425-.421.661-1.012.661-1.692v-5.945c.015-1.155.35-2.006.888-2.566.535-.559 1.292-.851 2.196-.851.853 0 1.554.29 2.046.851.493.567.795 1.434.795 2.624v5.887c0 .68.237 1.27.661 1.692.425.423 1.024.662 1.724.662s1.307-.239 1.739-.66c.432-.421.676-1.012.676-1.694v-7.27c0-1.983-.586-3.57-1.751-4.707-1.159-1.159-2.604-1.739-4.319-1.739zM49.724 3.94c.567.41 1.01 1.019 1.338 1.809l6.497 14.984v.003c.215.537.347 1.007.347 1.428 0 .71-.252 1.33-.698 1.773-.447.444-1.077.698-1.808.698-.596 0-1.112-.15-1.536-.465-.421-.313-.735-.776-.956-1.374l-1.094-2.635h-8.569l-1.064 2.606v.001c-.236.596-.548 1.064-.951 1.383-.407.323-.893.484-1.45.484-1.412 0-2.447-1-2.447-2.324 0-.365.135-.808.347-1.34l.001-.002 6.62-15.224v-.001c.358-.788.816-1.395 1.385-1.804.572-.411 1.244-.614 2.01-.614.779 0 1.459.202 2.028.614zM44.77 16.19l2.773-6.887 2.746 6.887H44.77zM62.3 3.326c-.713 0-1.327.238-1.764.66-.436.42-.681 1.012-.681 1.693v16.573c0 .682.245 1.28.68 1.708.436.429 1.05.675 1.766.675.701 0 1.308-.247 1.74-.676.43-.428.675-1.025.675-1.707V5.68c0-.681-.245-1.272-.677-1.693-.432-.421-1.039-.66-1.738-.66zm8.38 0c-.713 0-1.327.238-1.764.66-.436.42-.681 1.012-.681 1.693v16.573c0 .682.245 1.28.68 1.708.435.429 1.05.675 1.765.675.702 0 1.309-.247 1.74-.676.431-.428.676-1.025.676-1.707V5.68c0-.681-.245-1.272-.677-1.693-.432-.421-1.039-.66-1.739-.66z" fill="currentColor"></path> <path fill-rule="evenodd" clip-rule="evenodd" d="M12.316 25.45c-.582-1.098-.142-2.448.983-3.017 2.533-1.279 7.21-4.063 10.67-7.256 1.74-1.607 3.016-3.177 3.635-4.576.583-1.318.52-2.284-.052-3.142-1.122-1.683-3.642-2.563-6.098-1.855-2.23.644-4.573 2.715-4.811 7.339-.013.241-.05.798-.349 1.34a2.438 2.438 0 01-1.104 1.039 2.486 2.486 0 01-1.684.15c-.706-.185-1.163-.636-1.3-.77l-.002-.003a6.35 6.35 0 01-.554-.64c-.281-.364-.604-.833-.92-1.292l-.09-.13a48.237 48.237 0 00-1.166-1.64C8.61 9.85 7.732 8.87 6.887 8.294c-.802-.548-1.243-.532-1.582-.398-.508.201-.623.425-.681.685-.09.407-.046 1.164.43 2.304C6 13.143 8.27 16.01 11.462 18.55a2.202 2.202 0 01.327 3.149 2.331 2.331 0 01-3.226.32C4.99 19.175 2.131 15.739.81 12.576.152 11.005-.221 9.272.142 7.635c.395-1.785 1.603-3.16 3.441-3.887 2.304-.912 4.404-.165 5.931.877 1.387.947 2.56 2.293 3.47 3.479 1.357-3.6 4.04-5.89 7.17-6.792 4.084-1.178 8.843.107 11.241 3.706 1.627 2.44 1.434 5.064.42 7.357-.979 2.211-2.768 4.274-4.696 6.054-3.88 3.582-8.962 6.59-11.713 7.98-1.125.568-2.508.139-3.09-.96z" fill="#FE8B21"></path> </svg>';
+  function fillStatic() {
+    // «All Right» — з нерозривним пробілом (правило бренду; Webflow і freeform-код його гублять)
+    var nb = 'All' + String.fromCharCode(160) + 'Right';
+    $$('[class*="smm_"]').forEach(function (el) {
+      for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.indexOf('All Right') > -1) n.nodeValue = n.nodeValue.replace(/All Right/g, nb);
+    });
+    if (LOGO) $$('[data-smm-logo]').forEach(function (el) { if (!el.querySelector('svg')) el.innerHTML = LOGO; });
+    $$('[data-smm-ext]').forEach(function (a) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); });
+    $$('[data-smm-legal]').forEach(function (a) {               // юридичні PDF: свої для uk, pl, en, es, it, ro; решта — en
+      var lang = (CFG.legalLangs || ['uk', 'pl', 'en', 'es', 'it', 'ro']).indexOf(LOCALE) > -1 ? LOCALE : 'en';
+      a.href = 'https://allright.com/legal/' + a.getAttribute('data-smm-legal') + '/' + lang + '.pdf';
+    });
+    $$('.smm_obj').forEach(function (c, i) { c.style.setProperty('--i', String(i)); });
+    // Webflow обрізає пробіли на межах вбудованих елементів («Від237 ₴за урок») — повертаємо їх
+    var W = /[0-9A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF\u02BC]/;
+    $$('[class*="smm_"] span, [class*="smm_"] strong, [class*="smm_"] b, [class*="smm_"] em, [class*="smm_"] a').forEach(function (el) {
+      if (el.closest('[data-smm-logo]') || getComputedStyle(el).display.indexOf('inline') !== 0) return;
+      var t = el.textContent, p = el.previousSibling, n = el.nextSibling;
+      if (!t) return;
+      if (p && p.nodeType === 3 && W.test(p.nodeValue.slice(-1)) && W.test(t.charAt(0))) p.nodeValue += ' ';
+      if (n && n.nodeType === 3 && W.test(n.nodeValue.charAt(0)) && /\S$/.test(t)) n.nodeValue = ' ' + n.nodeValue;
+    });
+  }
+
+  /* ================================================================ КВІЗ ================================================================ */
+
+  var quiz = $('[data-smm-quiz]'), form = quiz && $('[data-smm-form]', quiz);
+  var S = { subj: null, step: null, hist: [], place: '', a: {}, sel: {}, fails: 0, sending: false, eventId: null };
+  function resetAnswers() { S.a = { child_hobby: [] }; S.sel = {}; S.fails = 0; }
+  resetAnswers();
+  function order() { return (CFG.orders || {})[S.subj] || CFG.orders.en; }
+  function isOpen() { return root.hasAttribute('data-smm-open'); }
+  function scr(step) { return quiz && $('[data-smm-step="' + step + '"]', quiz); }
+  function lastStep() { var o = order(); return o[o.length - 1]; }
+
+  // --- історія браузера: «Назад» на телефоні веде на попередній крок, а з першого — закриває квіз
+  var guard = false;
+  function pushGuard() { if (!guard && history.pushState) { try { history.pushState({ smm: 'quiz' }, ''); guard = true; } catch (e) {} } }
+  addEventListener('popstate', function () {
+    if (!guard) return;
+    guard = false;
+    if (!isOpen()) return;
+    if (S.step === 'sending') { pushGuard(); return; }
+    if (S.hist.length) { back(true); pushGuard(); } else closeQuiz(true);
+  });
+
+  function openQuiz(subj, place) {
+    if (!quiz || SUBJECTS.indexOf(subj) < 0) return;
+    if (S.subj !== subj) resetAnswers();
+    S.subj = subj; S.place = place || ''; S.hist = []; S.sending = false;
+    root.setAttribute('data-smm-cur', subj);
+    root.setAttribute('data-smm-open', '');
+    pushGuard();
+    track('smm_quiz_start', { subject: subj, place: S.place });
+    go(order()[0], false);
+  }
+
+  function closeQuiz(fromPop) {
+    root.removeAttribute('data-smm-open');
+    root.removeAttribute('data-smm-at');
+    S.step = null; S.hist = [];
+    if (!fromPop && guard) { guard = false; try { history.back(); } catch (e) {} }
+  }
+
+  function go(step, push) {
+    if (!scr(step)) { console.warn('[smm26] no screen', step); return; }
+    if (push !== false && S.step) S.hist.push(S.step);
+    S.step = step;
+    $$('.smm_scr', quiz).forEach(function (el) { el.classList.toggle('is-on', el.getAttribute('data-smm-step') === step); });
+    root.setAttribute('data-smm-at', step);
+    var o = order(), i = o.indexOf(step), kid = KID_STEPS.indexOf(step);
+    if (i > -1) { root.removeAttribute('data-smm-noprog'); $('[data-smm-bar]', quiz).style.width = Math.round((i + 1) / o.length * 100) + '%'; }
+    else root.setAttribute('data-smm-noprog', '');
+    var main = $('.smm_scr-main', scr(step)); if (main) main.scrollTop = 0;
+    renderStep(step);
+    if (kid > -1) track('smm_kid_step_view', { subject: S.subj, step: kid + 1 });
+    else if (i > -1) track('smm_quiz_step_view', { subject: S.subj, step: step, n: i + 1 });
+    var inp = $('.smm_inp', scr(step));
+    if (inp && (window.innerWidth > 600 || inp.value === '')) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 320);
+  }
+
+  function back(fromPop) {
+    if (S.sending) return;
+    if (!S.hist.length) { closeQuiz(fromPop); return; }
+    track('smm_quiz_back', { subject: S.subj, step: S.step });
+    go(S.hist.pop(), false);
+  }
+
+  function next() {
+    var step = S.step;
+    if (KID_STEPS.indexOf(step) > -1) {
+      var k = KID_STEPS.indexOf(step);
+      if (k < KID_STEPS.length - 1) go(KID_STEPS[k + 1]);
+      else { track('smm_kid_done', { subject: S.subj }); closeQuiz(); setTimeout(function () { window.scrollTo({ top: 0, behavior: 'auto' }); }, 0); }
+      return;
+    }
+    if (!validate(step, true)) return;
+    if (step === 'name') S.a.child_name = (field('child_name') || {}).value.trim();
+    if (step === lastStep()) { submit(); return; }
+    var o = order(), i = o.indexOf(step);
+    if (i > -1 && i < o.length - 1) go(o[i + 1]);
+  }
+
+  // --- поля форми
+  function field(name) { return form && form.querySelector('[name="' + name + '"]:not([type=hidden])'); }
+  function setHidden(name, value) {
+    var h = form.querySelector('input[type=hidden][name="' + name + '"]');
+    if (!h) { h = doc.createElement('input'); h.type = 'hidden'; h.name = name; form.appendChild(h); }
+    h.value = value == null ? '' : value;
+  }
+  function errBox(step) { return $('[data-smm-err]', scr(step)); }
+  function showErr(step, msg, inputName) {
+    var b = errBox(step); if (b) { b.textContent = msg || ''; b.classList.toggle('is-on', !!msg); }
+    var inp = inputName && field(inputName); if (inp) inp.classList.toggle('is-err', !!msg);
+  }
+  function clearErr(step) { showErr(step, '', ({ name: 'child_name', phone: 'phone', email: 'email' })[step]); }
+
+  function validate(step, show) {
+    var ok = true, msg = '', name = '';
+    if (step === 'name') { name = 'child_name'; ok = ((field(name) || {}).value || '').trim().length >= 2; msg = T.nameError; }
+    else if (step === 'hobby') { ok = S.a.child_hobby.length > 0; msg = T.hobbyError; }
+    else if (step === 'phone') { name = 'phone'; var d = phoneDigits((field('phone') || {}).value || ''); ok = !!d && phoneValid(d); msg = T.phoneError; }
+    else if (step === 'email') { name = 'email'; ok = EMAIL_RE.test(((field('email') || {}).value || '').trim()); msg = T.emailError; }
+    if (show) showErr(step, ok ? '' : msg, name);
+    return ok;
+  }
+  function syncCta(step) {
+    var b = $('[data-smm-next]', scr(step));
+    if (b && ['name', 'hobby', 'phone', 'email'].indexOf(step) > -1) b.setAttribute('aria-disabled', validate(step, false) ? 'false' : 'true');
+  }
+
+  // --- відповіді: тексти беремо з розмітки (тож вони перекладаються разом зі сторінкою), коди — для подій
+  function labelOf(el) { return el ? txt(el.classList.contains('smm_chip') ? el.lastElementChild : el) : ''; }
+  function ageGroup(n) { n = +n; return n <= 6 ? '4-6' : n <= 9 ? '7-9' : n <= 12 ? '10-12' : '13'; }
+
+  function renderStep(step) {
+    var el = scr(step);
+    // позначки вибраного
+    $$('[data-smm-age]', el).forEach(function (t) { t.classList.toggle('is-sel', t.getAttribute('data-smm-age') === S.a.child_age); });
+    var f = el.getAttribute('data-smm-field');
+    if (f) $$('[data-smm-val]', el).forEach(function (o) {
+      var v = o.getAttribute('data-smm-val');
+      o.classList.toggle('is-sel', f === 'child_hobby' ? !!(S.sel.child_hobby && S.sel.child_hobby.indexOf(v) > -1) : S.sel[f] === v);
+      o.setAttribute('aria-pressed', o.classList.contains('is-sel') ? 'true' : 'false');
+    });
+    // ім'я дитини в заголовках
+    var nm = S.a.child_name || '';
+    $$('[data-smm-name]', quiz).forEach(function (s) { s.textContent = nm || s.getAttribute('data-smm-fallback') || ''; });
+    $$('[data-smm-name-colon]', quiz).forEach(function (s) { s.textContent = ': '; s.style.display = nm ? '' : 'none'; });
+    if (step === 'profile') {
+      var age = $('[data-smm-age="' + S.a.child_age + '"]', quiz);
+      var sum = { age: age ? (txt($('.smm_age-n', age)) + ' ' + txt($('.smm_age-u', age))).trim() : '',
+        goals: S.a.goals || '', is_studied_before: S.a.is_studied_before || '', child_hobby: S.a.child_hobby.join(', '), temperament: S.a.temperament || '' };
+      $$('[data-smm-sum]', el).forEach(function (r) { r.textContent = sum[r.getAttribute('data-smm-sum')] || '—'; });
+    }
+    if (['name', 'hobby', 'phone', 'email'].indexOf(step) > -1) syncCta(step);
+  }
+
+  var advTimer;
+  function autoNext() { clearTimeout(advTimer); advTimer = setTimeout(next, reduceMotion ? 80 : 260); }
+
+  function onQuizClick(e) {
+    var t = e.target;
+    var backBtn = t.closest('[data-smm-back]'); if (backBtn) { e.preventDefault(); back(); return; }
+    if (!S.step) return;
+    var ageEl = t.closest('[data-smm-age]');
+    if (ageEl) {
+      S.a.child_age = ageEl.getAttribute('data-smm-age'); S.a.who_user_is = 'parent';
+      root.setAttribute('data-smm-agegroup', ageGroup(S.a.child_age));
+      renderStep(S.step);
+      track('smm_quiz_answer', { subject: S.subj, step: 'age', value: S.a.child_age });
+      autoNext(); return;
+    }
+    if (t.closest('[data-smm-act="kid"]')) {
+      S.a.who_user_is = 'child';
+      track('smm_kid_start', { subject: S.subj });
+      go('kid1'); return;
+    }
+    var opt = t.closest('[data-smm-val]');
+    if (opt) {
+      var sc = opt.closest('[data-smm-field]'), f = sc && sc.getAttribute('data-smm-field'), v = opt.getAttribute('data-smm-val');
+      if (!f) return;
+      if (sc.hasAttribute('data-smm-multi')) {
+        var list = S.sel[f] || (S.sel[f] = []), at = list.indexOf(v);
+        if (at > -1) list.splice(at, 1); else list.push(v);
+        S.a[f] = $$('[data-smm-val]', sc).filter(function (o) { return list.indexOf(o.getAttribute('data-smm-val')) > -1; }).map(labelOf);
+        renderStep(S.step); clearErr(S.step);
+        return;
+      }
+      S.sel[f] = v; S.a[f] = labelOf(opt);
+      renderStep(S.step);
+      track('smm_quiz_answer', { subject: S.subj, step: S.step, value: v });
+      autoNext(); return;
+    }
+    var nx = t.closest('[data-smm-next]');
+    if (nx) { e.preventDefault(); next(); return; }
+    var bk = t.closest('[data-smm-booking-link]');
+    if (bk) { e.preventDefault(); goBooking(); return; }
+    var lg = t.closest('[data-smm-login]');
+    if (lg) track('smm_login_click', { place: lg.getAttribute('data-smm-login') });
+  }
+
+  function onQuizKey(e) {
+    var t = e.target;
+    if (e.key === 'Enter' && t.classList && t.classList.contains('smm_inp')) { e.preventDefault(); next(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'button') { e.preventDefault(); t.click(); return; }
+    if (e.key === 'Escape' && isOpen() && !S.sending) back();
+  }
+
+  function onQuizInput(e) {
+    var t = e.target; if (!t.classList || !t.classList.contains('smm_inp')) return;
+    var step = S.step;
+    if (step === 'name') S.a.child_name = t.value.trim();
+    if (errBox(step) && errBox(step).classList.contains('is-on') && validate(step, false)) clearErr(step);
+    syncCta(step);
+  }
+
+  /* ---------------------------------------------------------------- телефон (intl-tel-input, як NY26) */
+
+  var ITI = null;
+  function homeCountry() { return ((CFG.phone && CFG.phone.countryByLocale) || {})[LOCALE] || ''; }
+  function setupIti() {
+    var tel = field('phone');
+    if (!tel || !window.intlTelInput || !CFG.phone) return;
+    var home = homeCountry(), pref = (CFG.phone.preferred || []).slice();
+    if (home) { pref = pref.filter(function (c) { return c !== home; }); pref.unshift(home); }
+    ITI = window.intlTelInput(tel, { initialCountry: home || 'auto', preferredCountries: pref, separateDialCode: true,
+      autoPlaceholder: 'polite', utilsScript: CFG.phone.utilsUrl, formatOnDisplay: false });
+    tel.addEventListener('countrychange', function () { syncCta('phone'); });
+  }
+  function phoneCountry() { return ITI ? ITI.getSelectedCountryData() : null; }
+  function phoneDigits(v) {
+    var d = String(v).replace(/\D/g, ''), c = phoneCountry(), cc = c ? String(c.dialCode) : L.phoneCode.replace(/\D/g, '');
+    if (d.length > 8 && d.indexOf(cc) === 0) d = d.slice(cc.length);
+    return d.replace(/^0+/, '');
+  }
+  function lenOk(d, len) {
+    if (!len) return d.length >= 6 && d.length <= 14;
+    return Array.isArray(len) ? d.length >= len[0] && d.length <= len[1] : d.length === len;
+  }
+  function phoneValid(digits) {
+    var c = phoneCountry();
+    if (!c) return lenOk(digits, L.phoneLen);
+    if (window.intlTelInputUtils && ITI) return ITI.isValidNumber();
+    return lenOk(digits, c.iso2 === homeCountry() ? L.phoneLen : null);
+  }
+  function phoneE164(digits) {
+    var c = phoneCountry();
+    if (c) { if (window.intlTelInputUtils && ITI) { var n = ITI.getNumber(); if (n) return n; } return '+' + c.dialCode + digits; }
+    return L.phoneCode + digits;
+  }
+
+  /* ---------------------------------------------------------------- відправка заявки */
+
+  var pending = null;   // { timer, wf }
+
+  function fillHidden() {
+    var a = attrValues();
+    Object.keys(a).forEach(function (k) { setHidden(k, a[k]); });
+    setHidden('subjects', S.subj === 'en' ? '' : S.subj);            // index.js: subjects → [de] | [math]; англійська — за замовчуванням
+    setHidden('child_age', S.a.child_age || '');
+    setHidden('who_user_is', 'parent');
+    setHidden('is_studied_before', S.a.is_studied_before || '');
+    setHidden('child_hobby', S.a.child_hobby.join(', '));
+    setHidden('temperament', S.a.temperament || '');
+    // index.js не пропускає quiz_version, тож маркер кампанії — у goals (як ny26): «smm26; <мета>»
+    setHidden('goals', [CFG.goalsMarker || 'smm26', S.a.goals || '—'].join('; '));
+  }
+
+  function submit() {
+    if (S.sending) return;
+    var phone = field('phone'), digits = phoneDigits(phone ? phone.value : '');
+    if (!digits || !phoneValid(digits)) { go('phone'); showErr('phone', T.phoneError, 'phone'); return; }
+    // повернулися зі сторінки бронювання: заявка вже є — не створюємо другу, ведемо на той самий вибір часу
+    var saved = store.get(K.lead);
+    if (saved && saved.url && Date.now() - (saved.ts || 0) < 864e5 && !params.has('_t2')) {
+      S.bookingUrl = saved.url; S.sending = true; go('sending', false); root.setAttribute('data-smm-lead', '');
+      goBooking(true); return;
+    }
+    track('smm_quiz_contact_submit', { subject: S.subj });
+    if (!S.eventId) S.eventId = uuid();
+    fillHidden();
+    var handler = form.onsubmit;                    // обробник index.js (перепризначається його MutationObserver)
+    S.sending = true;
+    $$('.smm_existing,.smm_fallback', quiz).forEach(function (b) { b.classList.remove('is-on'); });
+    clearErr('email');
+    go('sending', false);
+    var shown = phone.value; phone.value = phoneE164(digits);   // index.js бере номер із FormData синхронно
+    var wf = null; try { wf = wfSnapshot(); } catch (err) {}
+    pending = { wf: wf, timer: setTimeout(function () { onFail('timeout'); }, CFG.submitTimeoutMs || 15000) };
+    try {
+      if (typeof handler !== 'function') throw new Error('index.js handler missing');
+      handler.call(form, { preventDefault: function () {}, target: form, currentTarget: form, type: 'submit' });
+    } catch (err) { console.error('[smm26] submit', err); onFail('network'); }
+    setTimeout(function () { phone.value = shown; }, 0);
+    if (params.has('_t2')) setTimeout(function () { onLead({ user_id: 'test-' + S.eventId, 'go-to': null }); }, 600);
+  }
+
+  // нативний сабміт Webflow не потрібен: заявку відправляє index.js (capture — раніше за webflow.js та index.js)
+  function onSubmitEvent(e) { e.preventDefault(); e.stopImmediatePropagation(); if (S.step === lastStep()) next(); }
+
+  // відповідь POST /api/v1/users (go-to — посилання на вибір часу пробного уроку)
+  (function () {
+    if (!window.fetch || window.__smm26FetchHooked) return;
+    window.__smm26FetchHooked = true;
+    var orig = window.fetch;
+    window.fetch = function (input) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var p = orig.apply(this, arguments);
+      if (/\/api\/v1\/users/.test(url) && pending) {
+        // index.js переходить на бронювання, щойно отримає відповідь: віддаємо її після identify і smm_lead_created (≤1 с)
+        return p.then(function (res) {
+          return res.clone().json().catch(function () { return null; }).then(function (b) {
+            log('api', res.status, b);
+            if (res.ok && b && (b.user_id || b['go-to'])) return settle(onLead(b)).then(function () { return res; });
+            if (res.status >= 400 && res.status < 500) onFieldErrors(b, res.status);
+            else onFail(res.status >= 500 ? '5xx' : String(res.status));
+            return res;
+          }).catch(function () { return res; });
+        }, function (err) { onFail('network'); throw err; });
+      }
+      return p;
+    };
+  })();
+
+  function onLead(b) {
+    if (!pending) return [];
+    clearTimeout(pending.timer);
+    var wf = pending.wf; pending = null;
+    S.bookingUrl = b['go-to'] || b.go_to || null;
+    var uid = b.user_id ? String(b.user_id) : '';
+    if (S.bookingUrl && !/^test-/.test(uid)) store.set(K.lead, { id: uid, url: S.bookingUrl, ts: Date.now() });
+    wfCopy(wf, { subject: S.subj, lang: LOCALE, crm_user_id: uid, event_id: S.eventId || '' });
+    root.setAttribute('data-smm-lead', '');
+    // Jitsu: склеїти візит з лідом — identify ДО smm_lead_created; тестові відповіді _t2 не ідентифікуємо
+    var sent = [];
+    if (uid && !/^test-/.test(uid)) { try { if (window.jitsu && typeof window.jitsu.identify === 'function') sent.push(window.jitsu.identify(uid, { id: uid })); } catch (e) {} }
+    sent.push(track('smm_lead_created', { subject: S.subj }));
+    // на сторінках /self… index.js переходить за go-to сам; якщо за 3 с переходу немає — переходимо ми
+    setTimeout(function () { root.setAttribute('data-smm-lead-slow', ''); }, (CFG.goToWaitMs || 3000) + 2000);
+    if (S.bookingUrl && !params.has('_t2')) setTimeout(function () { goBooking(); }, CFG.goToWaitMs || 3000);
+    return sent;
+  }
+
+  function onFieldErrors(b, status) {
+    var out = {};
+    var list = b && b.errors ? (Array.isArray(b.errors) ? b.errors : Object.keys(b.errors).map(function (k) { return { field: k, detail: b.errors[k] }; })) : [];
+    list.forEach(function (er) {
+      var f = String(er.field || (er.source && er.source.pointer) || '').split('/').pop().split('.').pop();
+      var msg = er.detail || er.message || er.title;
+      if (/NOT_UNIQUE/.test(er.code || '') || /already in use|already exists|taken/i.test(msg || '')) msg = (f === 'email' ? T.emailTaken : T.phoneTaken) || msg;
+      if ((f === 'phone' || f === 'email') && msg) out[f] = String(msg);
+    });
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+    S.sending = false; root.removeAttribute('data-smm-lead');
+    track('smm_lead_error', { subject: S.subj, status: String(status || '4xx'), fields: Object.keys(out).join(',') });
+    if (out.phone) { go('phone', false); showErr('phone', out.phone, 'phone'); return; }
+    if (out.email) { go('email', false); showErr('email', out.email, 'email'); return; }
+    go('email', false);
+    // 422 без помилок полів — зокрема учні з оплаченими уроками на балансі (WEB-8542): ведемо у кабінет
+    if (status === 422) { var ex = $('[data-smm-existing]', quiz); if (ex) ex.classList.add('is-on'); return; }
+    showFail();
+  }
+
+  function onFail(status) {
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+    if (!S.sending) return;
+    S.sending = false; root.removeAttribute('data-smm-lead');
+    track('smm_lead_error', { subject: S.subj, status: String(status || 'network') });
+    go('email', false);
+    showFail();
+  }
+
+  function showFail() {
+    S.fails++;
+    showErr('email', T.sendError);
+    if (S.fails >= 2) {                                  // дві невдачі поспіль — запасний шлях: реєстрація на allright.com
+      var box = $('[data-smm-fallback-box]', quiz), link = $('[data-smm-fallback-link]', quiz);
+      if (link && CFG.fallbackUrl) link.href = CFG.fallbackUrl(LOCALE, S.subj, S.a.child_age);
+      if (box) box.classList.add('is-on');
+    }
+  }
+
+  function goBooking(repeat) {
+    if (!S.bookingUrl) return;
+    var sent = track('smm_booking_click', repeat ? { subject: S.subj, repeat: true } : { subject: S.subj });
+    var url = S.bookingUrl;
+    settle([sent]).then(function () { location.assign(url); });
+  }
+
+  /* ---- копія заявки у Webflow Forms (нативний сабміт заблоковано, тому шлемо самі після успіху CRM) — як NY26 ---- */
+  function wfSnapshot() {
+    var fields = {};
+    Array.prototype.forEach.call(form.elements, function (el) {
+      var t = (el.type || '').toLowerCase(), n = el.getAttribute('data-name') || el.name;
+      if (!n || el.disabled || /^(submit|button|file|reset)$/.test(t) || el.tagName === 'FIELDSET' || el.tagName === 'BUTTON') return;
+      if (t === 'checkbox' || t === 'radio') { if (el.checked) fields[n] = el.value; return; }
+      fields[n] = String(el.value == null ? '' : el.value).trim();
+    });
+    return { name: form.getAttribute('data-name') || 'smm26-quiz', pageId: form.getAttribute('data-wf-page-id') || root.getAttribute('data-wf-page') || '',
+      elementId: form.getAttribute('data-wf-element-id') || '', fields: fields };
+  }
+  function wfToken() {
+    var i = form.querySelector('[name="cf-turnstile-response"]'); if (i && i.value) return i.value;
+    try { var d = window.jQuery && window.jQuery.data(form, '.w-form'); if (d && d.turnstileToken) return d.turnstileToken; } catch (e) {}
+    return '';
+  }
+  function wfCopy(snap, extra, tries) {
+    try {
+      var site = root.getAttribute('data-wf-site');
+      if (!snap || !site || CFG.webflowCopy === false || params.has('_t2')) return;
+      var needToken = !!doc.querySelector('[data-turnstile-sitekey]'), token = wfToken();
+      tries = tries || 0;
+      if (needToken && !token && tries < 16) return setTimeout(function () { wfCopy(snap, extra, tries + 1); }, 500);
+      if (needToken) snap.fields['cf-turnstile-response'] = token;
+      Object.keys(extra || {}).forEach(function (k) { snap.fields[k] = extra[k] == null ? '' : String(extra[k]); });
+      var body = new URLSearchParams();
+      [['name', snap.name], ['pageId', snap.pageId], ['elementId', snap.elementId], ['domain', root.getAttribute('data-wf-domain') || location.hostname],
+        ['source', location.href], ['test', 'false'], ['dolphin', 'false']].forEach(function (kv) { body.append(kv[0], kv[1]); });
+      Object.keys(snap.fields).forEach(function (k) { body.append('fields[' + k + ']', snap.fields[k]); });
+      fetch('https://webflow.com/api/v1/form/' + site, { method: 'POST', body: body, keepalive: true, credentials: 'omit' })
+        .then(function (r) { if (!r.ok) console.warn('[smm26] webflow copy', r.status); })
+        .catch(function (err) { console.warn('[smm26] webflow copy', err); });
+    } catch (err) { console.warn('[smm26] webflow copy', err); }
+  }
+
+  /* ================================================================ L1 ================================================================ */
+
+  var ptab = 'en';
+
+  // Єдина точка входу всіх кнопок предметів: подія, розвилка тесту, відкриття квізу
+  function startSubject(subj, place) {
+    if (subj === 'tab') subj = ptab;
+    if (SUBJECTS.indexOf(subj) < 0) return;
+    var dest = abVariant === 'b' && AB.dest && AB.dest[subj] ? AB.dest[subj] : '';
+    var clicked = track('smm_subject_click', { subject: subj, place: place, dest: dest ? 'core' : 'quiz' });
+    if (dest) { handoff(subj, place, dest, clicked); return; }
+    openQuiz(subj, place);
+  }
+
+  // Варіант B тесту веде кнопку на квіз allright.com: передаємо мітки з адреси (або збережені з першого рекламного переходу)
+  function handoff(subj, place, dest, clicked) {
+    var target = tpl(dest, { lang: LOCALE }), q = [], hasUtm = false;
+    location.search.replace(/^\?/, '').split('&').forEach(function (x) {
+      if (!x || /^(ab|s)=/.test(x)) return;
+      if (/^utm_source=/.test(x)) hasUtm = true;
+      q.push(x);
+    });
+    if (!hasUtm) ATTR_KEYS.forEach(function (k) { if (ATTR[k]) q.push(k + '=' + encodeURIComponent(ATTR[k])); });
+    var sent = track('smm_ab_handoff', { subject: subj, place: place, target: target });
+    settle([clicked, sent]).then(function () { location.assign(target + (q.length ? (target.indexOf('?') > -1 ? '&' : '?') + q.join('&') : '')); });
+  }
+
+  function onPageClick(e) {
+    var t = e.target;
+    if (quiz && quiz.contains(t)) return;
+    var subjEl = t.closest('[data-smm-subj]');
+    if (subjEl) { e.preventDefault(); startSubject(subjEl.getAttribute('data-smm-subj'), subjEl.getAttribute('data-smm-place') || ''); return; }
+    var act = t.closest('[data-smm-act]'), obj = t.closest('[data-smm-obj]'), objKey = obj ? obj.getAttribute('data-smm-obj') : '';
+    if (act) {
+      var a = act.getAttribute('data-smm-act'), place = act.getAttribute('data-smm-place') || (obj ? 'objection' : '');
+      e.preventDefault();
+      if (a === 'share') { share(); return; }
+      var pp = { place: place, action: a }; if (objKey) pp.objection = objKey;
+      track('smm_cta_click', pp);
+      if (a === 'prices') scrollToEl($('#prices'), 8);
+      else if (a === 'subjects') scrollToEl($('#subjects'), 8);
+      return;
+    }
+    var topic = t.closest('[data-smm-topic]');
+    if (topic) { track('smm_link_click', { topic: topic.getAttribute('data-smm-topic'), place: obj ? 'objection' : 'topics' }); return; }
+    var login = t.closest('[data-smm-login]');
+    if (login) { track('smm_login_click', { place: login.getAttribute('data-smm-login') }); return; }
+    var tab = t.closest('[data-smm-ptab]');
+    if (tab) { setTab(tab.getAttribute('data-smm-ptab'), true); return; }
+    var tryEl = t.closest('[data-smm-try]');
+    if (tryEl) { e.preventDefault(); startSubject(ptab, 'price_card'); return; }
+    var plan = t.closest('[data-smm-plan]');
+    if (plan) {
+      $$('[data-smm-plan]').forEach(function (p) { p.classList.toggle('is-sel', p === plan); });
+      track('smm_price_plan_click', { subject: ptab, plan: +plan.getAttribute('data-smm-plan') });
+      return;
+    }
+    var play = t.closest('[data-smm-video]');
+    if (play) { playVideo(play); return; }
+    if (obj && !t.closest('a')) {
+      $$('[data-smm-obj]').forEach(function (o) { o.classList.toggle('is-sel', o === obj); });
+      track('smm_objection_click', { objection: objKey });
+    }
+  }
+
+  function setTab(subj, user) {
+    if (SUBJECTS.indexOf(subj) < 0) return;
+    ptab = subj; root.setAttribute('data-smm-tab', subj);
+    $$('[data-smm-ptab]').forEach(function (t) { var on = t.getAttribute('data-smm-ptab') === subj; t.classList.toggle('is-sel', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    if (user) track('smm_price_tab', { subject: subj });
+  }
+
+  // «Надіслати другому з батьків»: меню «Поділитися» телефону, інакше — копіювання посилання
+  function share() {
+    var url = location.origin + location.pathname, done = function (m) { track('smm_share_click', { method: m, objection: 'consult' }); };
+    var copied = $('[data-smm-copied]');
+    var showCopied = function () { if (!copied) return; copied.classList.add('is-on'); setTimeout(function () { copied.classList.remove('is-on'); }, 3000); };
+    if (navigator.share) {
+      navigator.share({ title: doc.title, text: T.shareText || '', url: url }).then(function () { done('share'); }, function () {});
+      return;
+    }
+    var fallback = function () {
+      var ta = doc.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      doc.body.appendChild(ta); ta.select(); try { doc.execCommand('copy'); } catch (e) {} ta.remove(); showCopied(); done('copy');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { showCopied(); done('copy'); }, fallback);
+    else fallback();
+  }
+
+  /* ---------------------------------------------------------------- картки «Що зупиняє»: накладання під час прокрутки */
+
+  function initStack() {
+    var cards = $$('.smm_obj'); if (cards.length < 2 || reduceMotion) return;
+    var ticking = false;
+    function fx() {
+      ticking = false;
+      cards.forEach(function (c, i) {
+        var n = cards[i + 1], s = 1;
+        if (n) { var r = c.getBoundingClientRect(), rn = n.getBoundingClientRect(); var p = Math.min(1, Math.max(0, (r.bottom - rn.top) / r.height)); s = 1 - 0.06 * p; }
+        c.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : '';
+      });
+    }
+    addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(fx); } }, { passive: true });
+    fx();
+  }
+
+  /* ---------------------------------------------------------------- відео (CMS «Відгуки»: data-smm-yt = YouTube ID) */
+
+  function ytId(v) { var m = String(v || '').match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(v || '').trim()) ? String(v).trim() : ''); }
+  function initVideos() {
+    var sec = $('[data-smm-videos]'); if (!sec) return;
+    var cards = $$('[data-smm-video]', sec).filter(function (c) { var id = ytId(c.getAttribute('data-smm-yt')); if (!id) { c.remove(); return false; } c.setAttribute('data-smm-yt', id); return true; });
+    if (!cards.length) return;                       // немає відео — блок прихований разом із заголовком (CSS)
+    sec.classList.add('has-videos');
+    cards.forEach(function (c) { c.classList.add('has-poster'); c.style.backgroundImage = 'url(https://i.ytimg.com/vi/' + c.getAttribute('data-smm-yt') + '/hqdefault.jpg)'; });
+    var vs = $('[data-smm-vs]', sec), ticking = false;
+    function fx() {
+      ticking = false; if (!vs) return;
+      var r = vs.getBoundingClientRect(), cx = r.left + r.width / 2;
+      cards.forEach(function (c) { var cr = c.getBoundingClientRect(); var d = Math.min(1, Math.abs(cr.left + cr.width / 2 - cx) / cr.width); c.style.transform = 'scale(' + (1 - 0.12 * d).toFixed(4) + ')'; });
+    }
+    if (vs && !reduceMotion) { vs.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(fx); } }, { passive: true }); fx(); }
+  }
+  function playVideo(card) {
+    var id = card.getAttribute('data-smm-yt'); if (!id || card.classList.contains('is-playing')) return;
+    $$('[data-smm-video].is-playing').forEach(function (c) { c.classList.remove('is-playing'); var f = $('iframe', c); if (f) f.remove(); });
+    var f = doc.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&playsinline=1&rel=0&modestbranding=1&cc_load_policy=1&hl=' + LOCALE + '&cc_lang_pref=' + LOCALE;
+    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.setAttribute('allowfullscreen', ''); f.title = txt($('.smm_v-who', card)) || 'video';
+    card.appendChild(f); card.classList.add('is-playing');
+    try { card.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); } catch (e) {}
+    track('smm_video_play', { id: id });
+  }
+
+  /* ---------------------------------------------------------------- ціни як на allright.com (payment-plans) */
+
+  function unit(a) { var b = a['price-curr-parts'] || {}; return +b.priceWithDecimal || parseFloat(String(b.priceFormatted || '').replace(/[^\d,.]/g, '').replace(',', '.')) || Infinity; }
+  function rounded(parts, val) { var f = String(parts.priceFormatted || ''), w = String(Math.round(val)); return /\d/.test(f) ? f.replace(/\d[\d\s., ]*\d|\d/, w) : w + ' ' + (parts.currencySymbol || ''); }
+  function initPlans() {
+    var box = $('[data-smm-plans]'); if (!box) return;
+    var done = false, perWeek = CFG.plansPerWeek || 3;
+    function render(json, source) {
+      if (done) return; done = true;
+      var rows = ((json && json.data) || []).map(function (p) { return p.attributes || {}; })
+        .filter(function (a) { return a['is-show'] !== false && a['price-curr-parts']; })
+        .sort(function (a, b) { return (+b['period-amount'] || 0) - (+a['period-amount'] || 0); });   // як у прототипі: 18 → 1
+      if (!rows.length) { track('smm_prices_loaded', { plans: 0, source: source }); return; }
+      var best = rows.reduce(function (m, a) { return unit(a) < unit(m) ? a : m; }, rows[0]);
+      var currency = '', bonus = null, bonusPlan = null;
+      box.innerHTML = '';
+      rows.forEach(function (a) {
+        var n = +a['period-amount'] || 1, qty = +a.qty || 0, base = a['price-curr-parts'], save = a['cost-saving-percents'] || null;
+        var fb = a['first-payment-bonus'] || {}, isBest = a === best && rows.length > 1;
+        currency = currency || base.currency || '';
+        if ((+fb.amount || 0) > 0 && (!bonus || +fb.amount > +bonus.amount)) { bonus = fb; bonusPlan = a; }
+        var card = doc.createElement('div');
+        card.className = 'smm_plan' + (isBest ? ' is-best' : '');
+        card.setAttribute('data-smm-plan', String(n)); card.setAttribute('role', 'listitem');
+        var feats = (T.planFeatures || {})[n] || (T.planFeatures || {}).other || [];
+        var span = (T.planSpan || {})[n] || (n + ' ' + plural(T.planMonths, n));
+        card.innerHTML = (isBest ? '<div class="smm_plan-best"></div>' : '') +
+          '<div class="smm_plan-title"></div><div class="smm_plan-sub"></div>' +
+          '<div class="smm_plan-price"><div class="smm_plan-num"></div><div class="smm_plan-cur"><div class="smm_plan-sym"></div><div class="smm_plan-per"></div></div></div>' +
+          (save && save.value > 0 ? '<div class="smm_plan-save"></div>' : '') +
+          '<ul class="smm_plan-feats"></ul><a class="smm_plan-try" href="#quiz" data-smm-try></a>';
+        if (isBest) $('.smm_plan-best', card).textContent = T.planBest || '';
+        $('.smm_plan-title', card).textContent = ((a['additional-data'] || {}).typeLabel) || tpl(T.planTitle, { span: span });
+        $('.smm_plan-sub', card).textContent = tpl(T.planSub || '{qty} {lessons}', { qty: qty, lessons: plural(T.planLessons, qty), span: span });
+        $('.smm_plan-num', card).textContent = isFinite(unit(a)) ? String(Math.round(unit(a))) : (base.wholeNumber || '');
+        $('.smm_plan-sym', card).textContent = base.currencySymbol || base.currency || '';
+        $('.smm_plan-per', card).textContent = T.planPerLesson || '';
+        if (save && save.value > 0) $('.smm_plan-save', card).textContent = save.label || tpl(T.planSaving, { n: save.value });
+        var ul = $('.smm_plan-feats', card);
+        feats.forEach(function (f) { var li = doc.createElement('li'); li.textContent = f; ul.appendChild(li); });
+        if (!feats.length) ul.remove();
+        $('.smm_plan-try', card).textContent = T.planTry || '';
+        box.appendChild(card);
+      });
+      box.setAttribute('role', 'list');
+      // «Від N за урок» у картці «Скільки це коштує?» — найнижча ціна за урок
+      $$('[data-smm-minprice]').forEach(function (el) { el.textContent = rounded(best['price-curr-parts'], unit(best)); });
+      // банер акції — лише коли API дає реальну знижку першої оплати (як на allright.com)
+      var promo = $('[data-smm-promo]');
+      if (promo && bonus && bonusPlan) {
+        var set = function (s, v) { var el = $(s, promo); if (el) el.textContent = v || ''; };
+        var typeLabel = (bonusPlan['additional-data'] || {}).typeLabel || '';
+        set('[data-smm-promo-title]', [bonus.banner_title, typeLabel].filter(Boolean).join(': '));
+        set('[data-smm-promo-old]', (bonusPlan['virtual-old-price-curr-total-parts'] || {}).priceFormatted);
+        set('[data-smm-promo-new]', (bonusPlan['price-curr-total-parts'] || {}).priceFormatted);
+        set('[data-smm-promo-pct]', '−' + (bonus.display_amount || bonus.amount) + '%');
+        promo.classList.add('is-on');
+      }
+      track('smm_prices_loaded', { plans: rows.length, currency: currency, source: source,
+        bonus_title: bonus ? String(bonus.banner_title || '') : '', max_amount: bonus ? Math.round(+bonus.amount * 100) / 100 : 0 });
+    }
+    if (params.get('smm_plans') === 'sample') return render(CFG.plansSample, 'snapshot');
+    if (!window.fetch) return;
+    setTimeout(function () { if (!done) { done = true; track('smm_prices_loaded', { plans: 0, source: 'timeout' }); } }, CFG.plansTimeoutMs || 3000);
+    var q = { locale: CFG.plansLocale || LOCALE, qty_per_week: perWeek }, mk = (CFG.plansMarket || {})[LOCALE];
+    if (mk) { q.currency = mk[0]; q.country_code = mk[1]; }
+    if (params.get('cc')) q.country_code = params.get('cc').toUpperCase();
+    fetch(PLANS_API + '?' + Object.keys(q).map(function (k) { return 'filter%5B' + k + '%5D=' + encodeURIComponent(q[k]); }).join('&'), { credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(function (j) { render(j, 'api'); })
+      .catch(function (e) {
+        // staging (*.webflow.io): CORS дозволяє лише kid.allright.com — показуємо знімок цін; на проді — лише перелік переваг
+        if (!done && !IS_PROD && CFG.plansSample) return render(CFG.plansSample, 'snapshot');
+        if (!done) { done = true; track('smm_prices_loaded', { plans: 0, source: 'error', reason: String(e && e.message || e).slice(0, 60) }); }
+      });
+  }
+
+  /* ---------------------------------------------------------------- перегляд блоків і глибина прокрутки */
+
+  function initViews() {
+    var seen = {};
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (en) {
+          var k = en.target.getAttribute('data-smm-section');
+          if (en.isIntersecting && !seen[k]) { seen[k] = 1; track('smm_section_view', { section: k }); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.3 });
+      $$('[data-smm-section]').forEach(function (s) { if (s.getAttribute('data-smm-section') !== 'header') io.observe(s); });
+    }
+    var marks = [25, 50, 75, 100], hit = {}, ticking = false;
+    function depth() {
+      ticking = false; if (isOpen()) return;
+      var h = doc.documentElement.scrollHeight - window.innerHeight; if (h <= 0) return;
+      var pct = (window.pageYOffset / h) * 100;
+      marks.forEach(function (m) { if (pct >= m - 1 && !hit[m]) { hit[m] = 1; track('smm_scroll', { percent: m }); } });
+    }
+    addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(depth); } }, { passive: true });
+  }
+
+  /* ---------------------------------------------------------------- старт */
+
+  function init() {
+    if ('scrollRestoration' in history) { try { history.scrollRestoration = 'manual'; } catch (e) {} }
+    fillStatic();
+    setTab('en', false);
+    if (quiz && form) {
+      form.setAttribute('novalidate', '');
+      form.setAttribute('data-name', form.getAttribute('data-name') || 'smm26-quiz');
+      form.addEventListener('submit', onSubmitEvent, true);
+      quiz.addEventListener('click', onQuizClick);
+      quiz.addEventListener('keydown', onQuizKey);
+      quiz.addEventListener('input', onQuizInput);
+      setupIti();
+    }
+    doc.addEventListener('click', onPageClick);
+    doc.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (quiz && quiz.contains(t)) return;
+      if ((e.key === 'Enter' || e.key === ' ') && t.getAttribute && t.getAttribute('role') === 'tab') { e.preventDefault(); t.click(); }
+    });
+    initStack();
+    initVideos();
+    initPlans();
+    initViews();
+    track('smm_page_view', {});
+    if (abVariant && abNew) track('smm_ab_assigned', { ab: abVariant, ab_test: AB.id });
+    var deep = (params.get('s') || '').toLowerCase();
+    if (SUBJECTS.indexOf(deep) > -1) startSubject(deep, 'deeplink');
+    window.SMM26 = { state: S, track: track, open: openQuiz, close: closeQuiz, go: go, locale: LOCALE, ab: abVariant };
+  }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
+})();

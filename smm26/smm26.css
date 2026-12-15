@@ -1,0 +1,243 @@
+/* SMM26 L1 + квіз (/{мова}/self-social) — увесь вигляд сторінки. Класи smm_* у Webflow — лише заглушки.
+   Оформлення: світла тема NY26 (брендбук v1.1) без новорічних елементів. Мобільна колонка до 480px; десктоп — окремий етап.
+   Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-tab (вкладка цін), data-smm-open, data-smm-agegroup. */
+
+:root{
+  --smm-bg:#fff2e6;--smm-lav:#f1e9fb;--smm-card:#fff;--smm-ink:#160330;--smm-ink-2:rgba(22,3,48,.72);--smm-ink-3:rgba(22,3,48,.5);
+  --smm-line:rgba(22,3,48,.12);--smm-orange:#fe8b21;--smm-orange-d:#e8740d;--smm-orange-pale:#ffe4cc;
+  --smm-violet:#823cdc;--smm-violet-pale:#e9dcfa;--smm-green:#1f9d55;
+  --smm-r:22px;--smm-col:480px;--smm-pad:20px;
+  --smm-font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+html[data-smm]{background:var(--smm-bg)}
+html[data-smm] body{margin:0;background:var(--smm-bg);color:var(--smm-ink);font-family:var(--smm-font);-webkit-font-smoothing:antialiased}
+html[data-smm-open] body{overflow:hidden}
+html[data-smm] [class*="smm_"],html[data-smm] [class*="smm_"] *{box-sizing:border-box}
+
+/* Колонка: усі блоки L1 — по центру, до 480px */
+.smm_header,.smm_hero,.smm_sec,.smm_footer{width:100%;max-width:var(--smm-col);margin-left:auto;margin-right:auto;padding-left:var(--smm-pad);padding-right:var(--smm-pad)}
+.smm_center{text-align:center}
+
+/* Кнопки */
+.smm_btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:14px 20px;border:0;border-radius:18px;background:var(--smm-orange);color:#fff;font:800 17px/1.2 var(--smm-font);text-align:center;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s,background-color .15s,opacity .15s;user-select:none}
+.smm_btn:hover{background:var(--smm-orange-d)}
+.smm_btn:active{transform:scale(.98)}
+.smm_btn[aria-disabled="true"]{background:#efe7dd;color:var(--smm-ink-3);cursor:default}
+.smm_btn[aria-busy="true"]{opacity:.7;cursor:progress}
+.smm_pbtn{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:var(--smm-orange);color:#fff;font:800 15px/1.2 var(--smm-font);padding:12px 18px;text-decoration:none;cursor:pointer}
+.smm_pbtn:hover{background:var(--smm-orange-d)}
+html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz a:focus-visible,.smm_inp:focus-visible{outline:3px solid var(--smm-violet);outline-offset:2px}
+
+/* Шапка */
+.smm_header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;padding-bottom:8px}
+.smm_logo{display:block;width:128px;height:24px;color:var(--smm-ink);line-height:0}
+.smm_logo svg{width:100%;height:100%}
+.smm_login{border:2px solid var(--smm-line);border-radius:12px;padding:7px 14px;font:800 14px/1.2 var(--smm-font);color:var(--smm-ink);text-decoration:none;background:var(--smm-card)}
+
+/* Hero: вибір предмета */
+.smm_hero{padding-top:18px;padding-bottom:8px}
+.smm_h1{margin:0 0 18px;font:900 32px/1.1 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
+.smm_subjects{display:flex;flex-direction:column;gap:12px}
+.smm_subj{display:flex;align-items:center;gap:14px;padding:12px 16px 12px 12px;border-radius:var(--smm-r);background:var(--smm-card);color:var(--smm-ink);text-decoration:none;box-shadow:0 1px 0 var(--smm-line),0 10px 24px -18px rgba(22,3,48,.35);transition:transform .12s;-webkit-tap-highlight-color:transparent}
+.smm_subj:active{transform:scale(.985)}
+.smm_subj-ic{flex:0 0 56px;height:56px;border-radius:16px;display:grid;place-items:center;font:900 20px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
+.smm_subj[data-smm-subj="de"] .smm_subj-ic{background:var(--smm-orange)}
+.smm_subj[data-smm-subj="math"] .smm_subj-ic{background:var(--smm-green)}
+.smm_subj-txt{flex:1;min-width:0}
+.smm_subj-name{font:800 18px/1.25 var(--smm-font)}
+.smm_subj-age{font:600 13.5px/1.3 var(--smm-font);color:var(--smm-ink-3);margin-top:2px}
+.smm_subj-go{font:800 20px/1 var(--smm-font);color:var(--smm-orange)}
+
+/* Секції */
+.smm_sec{padding-top:40px}
+.smm_h2{margin:0 0 14px;font:900 23px/1.2 var(--smm-font);letter-spacing:-.01em;text-wrap:balance}
+
+/* «Що зазвичай зупиняє батьків» — картки, що накладаються під час прокрутки */
+.smm_obj-h{margin:0;font:900 23px/1.2 var(--smm-font);letter-spacing:-.01em}
+.smm_obj-pill{display:inline-block;margin:8px 0 22px -4px;padding:4px 14px 6px;border-radius:999px;background:var(--smm-violet);color:#fff;font:900 21px/1.2 var(--smm-font);transform:rotate(-3deg)}
+.smm_obj-list{display:flex;flex-direction:column;gap:16px}
+.smm_obj{position:sticky;top:calc(12px + var(--i,0) * 12px);border-radius:var(--smm-r);background:var(--smm-card);border:2px solid var(--smm-line);overflow:hidden;transform-origin:50% 0;box-shadow:0 -4px 14px -10px rgba(22,3,48,.3);will-change:transform}
+.smm_obj.is-sel{border-color:var(--smm-violet)}
+.smm_obj-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:var(--smm-violet-pale)}
+.smm_obj-body{padding:20px 20px 22px;display:flex;flex-direction:column;gap:10px}
+.smm_obj-title{margin:0;font:900 24px/1.2 var(--smm-font)}
+.smm_obj-text{margin:0;font:500 15px/1.5 var(--smm-font);color:var(--smm-ink-2)}
+.smm_obj-text strong{color:var(--smm-ink);font-weight:800}
+.smm_obj-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.smm_copied{display:none;font:800 13px/1.3 var(--smm-font);color:var(--smm-violet)}
+.smm_copied.is-on{display:block}
+
+/* «Інші теми» — горизонтальна стрічка карток */
+.smm_topics{display:flex;gap:12px;overflow-x:auto;margin:0 calc(-1 * var(--smm-pad));padding:4px var(--smm-pad) 10px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.smm_topics::-webkit-scrollbar{display:none}
+.smm_topic{position:relative;flex:0 0 210px;height:250px;border-radius:var(--smm-r);overflow:hidden;scroll-snap-align:start;color:#fff;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;background:var(--smm-violet)}
+.smm_topic-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.smm_topic::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(to top,rgba(22,3,48,.7),rgba(22,3,48,0))}
+.smm_topic-txt{position:relative;z-index:1}
+.smm_topic-kicker{font:800 11.5px/1.3 var(--smm-font);text-transform:uppercase;letter-spacing:.05em;opacity:.9;margin-bottom:4px}
+.smm_topic-title{font:900 19px/1.2 var(--smm-font)}
+.smm_topic-go{position:absolute;top:12px;right:12px;z-index:1;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.9);color:var(--smm-ink);display:grid;place-items:center;font:900 15px/1 var(--smm-font)}
+
+/* Відео «Що змінилось у дітей» — 9:16, активна картка по центру */
+[data-smm-videos]:not(.has-videos){display:none}
+.smm_vs{display:flex;gap:10px;overflow-x:auto;margin:0 calc(-1 * var(--smm-pad));padding:8px calc(50% - 106px) 12px;scroll-snap-type:x mandatory;scrollbar-width:none;align-items:center}
+.smm_vs::-webkit-scrollbar{display:none}
+.smm_vcard{position:relative;flex:0 0 212px;aspect-ratio:9/16;border-radius:26px;overflow:hidden;background:var(--smm-lav) center/cover no-repeat;scroll-snap-align:center;display:flex;flex-direction:column;justify-content:space-between;padding:16px;transform-origin:50% 50%;transition:transform .12s linear}
+.smm_vcard.has-poster::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,3,48,.55),rgba(22,3,48,0) 40%,rgba(22,3,48,0) 70%,rgba(22,3,48,.6))}
+.smm_vcard.has-poster .smm_v-line,.smm_vcard.has-poster .smm_v-who{color:#fff}
+.smm_v-line{position:relative;font:800 13.5px/1.35 var(--smm-font);color:var(--smm-ink)}
+.smm_v-who{position:relative;font:700 14px/1.3 var(--smm-font);color:var(--smm-ink-2)}
+.smm_v-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:var(--smm-orange);color:#fff;display:grid;place-items:center;font:900 22px/1 var(--smm-font);padding-left:4px;cursor:pointer;box-shadow:0 10px 24px -10px rgba(22,3,48,.5)}
+.smm_vcard iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.smm_vcard.is-playing .smm_v-play,.smm_vcard.is-playing .smm_v-line,.smm_vcard.is-playing .smm_v-who{display:none}
+
+/* Ціни */
+.smm_prices{padding-bottom:8px}
+.smm_ptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:4px;margin-bottom:14px;border-radius:999px;background:var(--smm-lav)}
+.smm_ptab{border-radius:999px;padding:10px 4px;text-align:center;font:800 14px/1.2 var(--smm-font);color:var(--smm-ink-2);cursor:pointer;user-select:none}
+.smm_ptab.is-sel{background:var(--smm-violet);color:#fff}
+.smm_promo{display:none;align-items:center;justify-content:space-between;gap:8px;padding:18px;border-radius:var(--smm-r);background:var(--smm-ink);color:#fff;margin-bottom:16px}
+.smm_promo.is-on{display:flex}
+.smm_promo-txt{display:flex;flex-direction:column;gap:4px;font:700 14px/1.35 var(--smm-font)}
+.smm_promo-title{font-weight:800}
+.smm_promo-old{text-decoration:line-through;text-decoration-color:var(--smm-orange);opacity:.7}
+.smm_promo-new{font-weight:800}
+.smm_promo-pct{font:900 38px/1 var(--smm-font);letter-spacing:-.03em;white-space:nowrap;color:var(--smm-orange)}
+.smm_plans{display:flex;flex-direction:column;gap:14px}
+.smm_plan{position:relative;background:var(--smm-card);border:2px solid transparent;border-radius:var(--smm-r);padding:20px 18px 10px;cursor:pointer;box-shadow:0 1px 0 var(--smm-line)}
+.smm_plan.is-sel{border-color:var(--smm-violet)}
+.smm_plan.is-best{border-color:var(--smm-orange)}
+.smm_plan.is-best.is-sel{border-color:var(--smm-violet)}
+.smm_plan-best{position:absolute;top:-12px;right:-2px;background:var(--smm-orange);color:#fff;font:900 13px/1 var(--smm-font);border-radius:10px;padding:6px 12px;transform:rotate(4deg)}
+.smm_plan-title{font:900 17px/1.25 var(--smm-font)}
+.smm_plan-sub{font:700 14px/1.3 var(--smm-font);color:var(--smm-ink-3);margin-top:2px}
+.smm_plan-price{display:flex;align-items:flex-start;gap:8px;margin-top:6px}
+.smm_plan-num{font:900 40px/1.05 var(--smm-font);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.smm_plan-cur{display:flex;flex-direction:column;font:800 20px/1.2 var(--smm-font);padding-top:4px}
+.smm_plan-per{font:700 12px/1.2 var(--smm-font);color:var(--smm-ink-3)}
+.smm_plan-save{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:8px;background:var(--smm-orange-pale);color:#9a4a05;font:800 14px/1.3 var(--smm-font)}
+.smm_plan-feats{list-style:none;margin:14px 0 0;padding:0 0 12px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid var(--smm-line)}
+.smm_plan-feats li{display:flex;gap:10px;align-items:center;font:600 14px/1.35 var(--smm-font);color:var(--smm-ink-2)}
+.smm_plan-feats li::before{content:"";flex:0 0 16px;height:16px;background:no-repeat center/16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23823CDC' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3 3 7-7'/%3E%3C/svg%3E")}
+.smm_plan-try{display:block;padding:12px 0 6px;font:800 15px/1.2 var(--smm-font);color:var(--smm-violet);text-decoration:none;cursor:pointer}
+.smm_perks{display:flex;flex-direction:column;gap:8px;margin:18px 0 16px;font:600 14px/1.45 var(--smm-font);color:var(--smm-ink-2)}
+.smm_perk{padding-left:24px;position:relative}
+.smm_perk::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;background:no-repeat center/16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23FE8B21' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3 3 7-7'/%3E%3C/svg%3E")}
+.smm_perk strong{color:var(--smm-ink)}
+html[data-smm-tab="en"] .smm_perks [data-smm-for]:not([data-smm-for~="en"]),
+html[data-smm-tab="de"] .smm_perks [data-smm-for]:not([data-smm-for~="de"]),
+html[data-smm-tab="math"] .smm_perks [data-smm-for]:not([data-smm-for~="math"]){display:none}
+
+/* Підвал */
+.smm_footer{margin-top:40px;padding-top:28px;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px));background:var(--smm-lav);display:flex;flex-direction:column;gap:16px;max-width:none}
+.smm_footer>*{width:100%;max-width:calc(var(--smm-col) - 2 * var(--smm-pad));margin-left:auto;margin-right:auto}
+.smm_flinks{display:flex;flex-direction:column}
+.smm_flink{font:700 14.5px/1.3 var(--smm-font);color:var(--smm-ink);text-decoration:none;padding:9px 0;border-bottom:1px solid var(--smm-line)}
+.smm_flink::after{content:" ↗";color:var(--smm-ink-3)}
+.smm_fkicker{font:800 12px/1.3 var(--smm-font);color:var(--smm-ink-3);text-transform:uppercase;letter-spacing:.05em}
+.smm_fval{font:800 15px/1.4 var(--smm-font);color:var(--smm-ink);text-decoration:none}
+.smm_flogin{color:var(--smm-violet)}
+.smm_fcopy{font:700 12.5px/1.3 var(--smm-font);color:var(--smm-ink-3)}
+
+/* ============================== Квіз — оверлей на весь екран ============================== */
+.smm_quiz{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;background:#fff;color:var(--smm-ink);font-family:var(--smm-font);height:100%;height:100dvh}
+html[data-smm-open] .smm_quiz{display:flex}
+@media (min-width:600px){.smm_quiz{left:50%;right:auto;width:var(--smm-col);transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(22,3,48,.45)}}
+.smm_q-top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 20px 10px;min-height:58px}
+.smm_q-back{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:var(--smm-lav);display:grid;place-items:center;font:800 19px/1 var(--smm-font);cursor:pointer;user-select:none}
+.smm_q-prog{flex:1;height:8px;border-radius:4px;background:var(--smm-lav);overflow:hidden}
+.smm_q-bar{height:100%;width:0;border-radius:4px;background:var(--smm-orange);transition:width .3s}
+.smm_q-logo{display:none;width:110px;height:21px;margin:0 auto;color:var(--smm-ink);line-height:0}
+.smm_q-logo svg{width:100%;height:100%}
+html[data-smm-noprog] .smm_q-prog{display:none}
+html[data-smm-noprog] .smm_q-logo{display:block}
+html[data-smm-noprog] .smm_q-top::after{content:"";flex:0 0 40px}
+.smm_q-wform{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
+.smm_q-form{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
+.smm_q-done,.smm_q-fail{display:none!important}
+.smm_scr{display:none;flex:1;min-height:0;flex-direction:column}
+.smm_scr.is-on{display:flex}
+.smm_scr-main{flex:1;min-height:0;overflow-y:auto;padding:6px 22px 20px;-webkit-overflow-scrolling:touch}
+.smm_scr-foot{flex:0 0 auto;padding:10px 22px calc(18px + env(safe-area-inset-bottom,0px));background:#fff}
+.smm_q{margin:6px 0 8px;font:900 25px/1.2 var(--smm-font);letter-spacing:-.01em;text-wrap:balance}
+.smm_sub{margin:0 0 18px;font:500 15px/1.45 var(--smm-font);color:var(--smm-ink-2)}
+
+/* Варіанти за предметом і віковою групою */
+html[data-smm-cur="en"] .smm_quiz [data-smm-for]:not([data-smm-for~="en"]),
+html[data-smm-cur="de"] .smm_quiz [data-smm-for]:not([data-smm-for~="de"]),
+html[data-smm-cur="math"] .smm_quiz [data-smm-for]:not([data-smm-for~="math"]){display:none}
+.smm_ageinfo{display:none}
+html[data-smm-agegroup="4-6"] .smm_ageinfo[data-smm-group="4-6"],html[data-smm-agegroup="7-9"] .smm_ageinfo[data-smm-group="7-9"],
+html[data-smm-agegroup="10-12"] .smm_ageinfo[data-smm-group="10-12"],html[data-smm-agegroup="13"] .smm_ageinfo[data-smm-group="13"]{display:block}
+html[data-smm-cur="en"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="en"]),
+html[data-smm-cur="de"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="de"]),
+html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"]){display:none}
+.smm_scr-img{display:block;width:100%;aspect-ratio:1/1;border-radius:24px;object-fit:cover;background:var(--smm-violet-pale);margin-bottom:18px}
+
+/* Вік */
+.smm_ages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.smm_age{height:78px;border-radius:18px;background:var(--smm-lav);border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.smm_age-n{font:900 22px/1.1 var(--smm-font)}
+.smm_age-u{font:700 12px/1.2 var(--smm-font);color:var(--smm-ink-3)}
+.smm_age-wide{grid-column:1/-1;height:62px;flex-direction:row;gap:6px}
+.smm_age.is-sel{border-color:var(--smm-violet);background:var(--smm-violet-pale)}
+.smm_kid{margin-top:18px;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;border:2px dashed var(--smm-line);cursor:pointer;font:700 15px/1.35 var(--smm-font);user-select:none}
+.smm_kid-ic{font-size:24px;line-height:1}
+.smm_kid-go{color:var(--smm-violet);font-weight:800}
+
+/* Варіанти відповіді */
+.smm_opts{display:flex;flex-direction:column;gap:10px}
+.smm_opt{display:flex;align-items:center;gap:12px;padding:16px;border-radius:18px;border:2px solid var(--smm-line);background:#fff;font:700 16px/1.3 var(--smm-font);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.smm_opt::before{content:"";flex:0 0 20px;height:20px;border-radius:50%;border:2px solid var(--smm-line);box-sizing:border-box}
+.smm_opt.is-sel{border-color:var(--smm-violet);background:var(--smm-violet-pale)}
+.smm_opt.is-sel::before{border:6px solid var(--smm-violet)}
+.smm_chips{display:flex;flex-wrap:wrap;gap:8px}
+.smm_chip{display:flex;align-items:center;gap:7px;padding:9px 14px 9px 9px;border-radius:999px;border:2px solid var(--smm-line);background:#fff;font:800 15px/1.2 var(--smm-font);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.smm_chip-em{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--smm-lav);font-size:15px;line-height:1}
+.smm_chip.is-sel{border-color:var(--smm-violet);background:var(--smm-violet-pale)}
+
+/* Поля */
+.smm_fld{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.smm_label{font:800 13px/1.3 var(--smm-font);color:var(--smm-ink-3);padding-left:4px;margin:0}
+.smm_inp{display:block;width:100%;min-width:0;height:54px;margin:0;border-radius:14px;border:2px solid var(--smm-line);padding:0 16px;font:700 17px/1.2 var(--smm-font);background:#fff;color:var(--smm-ink);outline:none;-webkit-appearance:none;appearance:none;box-shadow:none}
+.smm_inp::placeholder{color:var(--smm-ink-3);font-weight:600;opacity:.8}
+.smm_inp:focus{border-color:var(--smm-violet)}
+.smm_inp.is-err{border-color:#d92d20}
+.smm_err{display:none;margin-top:10px;font:700 14px/1.4 var(--smm-font);color:#d92d20}
+.smm_err.is-on{display:block}
+.smm_legal{margin:18px 0 0;font:500 12.5px/1.45 var(--smm-font);color:var(--smm-ink-3)}
+.smm_legal a{color:var(--smm-ink-2)}
+.smm_existing,.smm_fallback{display:none;margin-top:14px;padding:16px;border-radius:18px;background:var(--smm-lav);flex-direction:column;align-items:flex-start;gap:12px}
+.smm_existing.is-on,.smm_fallback.is-on{display:flex}
+.smm_existing-txt{font:700 15px/1.45 var(--smm-font)}
+/* intl-tel-input */
+.smm_fld .iti{display:block;width:100%}
+.smm_fld .iti__selected-flag{border-radius:12px 0 0 12px;padding:0 10px 0 14px}
+.smm_fld .iti--separate-dial-code .iti__selected-dial-code{font:700 17px/1 var(--smm-font);color:var(--smm-ink)}
+
+/* Анкета */
+.smm_card{border:2px solid var(--smm-line);border-radius:var(--smm-r);padding:16px;display:flex;flex-direction:column;gap:12px}
+.smm_prow{display:flex;gap:12px;align-items:flex-start}
+.smm_prow-ic{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--smm-violet-pale);font-size:16px;line-height:1}
+.smm_prow-l{font:700 12.5px/1.3 var(--smm-font);color:var(--smm-ink-3)}
+.smm_prow-v{font:800 15px/1.35 var(--smm-font)}
+
+html[data-smm-at="sending"] .smm_q-back{visibility:hidden}
+.smm_q-form input[type="submit"],.smm_q-form .w-button{display:none}
+/* Відправка */
+[data-smm-sending-b],[data-smm-booking-link]{display:none}
+html[data-smm-lead] [data-smm-sending-a]{display:none}
+html[data-smm-lead] [data-smm-sending-b]{display:block}
+html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
+.smm_spinner{width:56px;height:56px;margin:48px auto 18px;border-radius:50%;border:5px solid var(--smm-violet-pale);border-top-color:var(--smm-orange);animation:smm-spin .9s linear infinite}
+@keyframes smm-spin{to{transform:rotate(360deg)}}
+
+/* Квіз для дитини */
+.smm_kidmedia{position:relative;margin-bottom:18px;border-radius:24px;overflow:hidden}
+.smm_kidmedia::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(to top,rgba(22,3,48,.62),rgba(22,3,48,0));pointer-events:none}
+.smm_kidmedia .smm_scr-img{margin:0}
+.smm_kidmedia-k,.smm_kidmedia-t{position:absolute;z-index:1;left:18px;color:#fff;text-shadow:0 1px 8px rgba(22,3,48,.45)}
+.smm_kidmedia-k{bottom:44px;font:700 13px/1.3 var(--smm-font);opacity:.9}
+.smm_kidmedia-t{bottom:16px;font:900 22px/1.2 var(--smm-font)}
+
+@media (prefers-reduced-motion:reduce){.smm_obj,.smm_vcard,.smm_q-bar,.smm_btn,.smm_subj{transition:none!important;transform:none!important}.smm_spinner{animation-duration:2.5s}}
