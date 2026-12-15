@@ -159,8 +159,8 @@
       a.href = 'https://allright.com/legal/' + a.getAttribute('data-smm-legal') + '/' + lang + '.pdf';
     });
     $$('.smm_obj').forEach(function (c, i) { c.style.setProperty('--i', String(i)); });
-    // placeholder у Webflow — зарезервований атрибут: текст лежить у data-smm-ph
-    $$('[data-smm-ph]').forEach(function (el) { if (!el.getAttribute('placeholder')) el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
+    // placeholder у Webflow — зарезервований атрибут (поле отримує «Example Text»): справжній текст лежить у data-smm-ph
+    $$('[data-smm-ph]').forEach(function (el) { el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
     // Webflow обрізає пробіли на межах вбудованих елементів («Від237 ₴за урок») — повертаємо їх
     var W = /[0-9A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF\u02BC]/;
     $$('[class*="smm_"] span, [class*="smm_"] strong, [class*="smm_"] b, [class*="smm_"] em, [class*="smm_"] a').forEach(function (el) {
