@@ -672,9 +672,14 @@
     function fx() {
       ticking = false;
       cards.forEach(function (c, i) {
-        var n = cards[i + 1], s = 1;
-        if (n) { var r = c.getBoundingClientRect(), rn = n.getBoundingClientRect(); var p = Math.min(1, Math.max(0, (r.bottom - rn.top) / r.height)); s = 1 - 0.06 * p; }
+        var n = cards[i + 1], s = 1, f = 1;
+        if (n) {
+          var r = c.getBoundingClientRect(), rn = n.getBoundingClientRect(); var p = Math.min(1, Math.max(0, (r.bottom - rn.top) / r.height));
+          s = 1 - 0.06 * p;
+          f = Math.min(1, Math.max(0, (rn.top - r.top - 90) / 180));   // видно менше ~270px — вміст згасає, лишається чистий край картки
+        }
         c.style.transform = s < 1 ? 'scale(' + s.toFixed(4) + ')' : '';
+        if (f < 1) c.style.setProperty('--smm-fade', f.toFixed(3)); else c.style.removeProperty('--smm-fade');
       });
     }
     addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(fx); } }, { passive: true });
