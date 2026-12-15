@@ -1,6 +1,7 @@
 /* SMM26 L1 + квіз (/{мова}/self-social) — увесь вигляд сторінки. Класи smm_* у Webflow — лише заглушки.
    Оформлення — дизайн D «Яскраві картки» (за мотивами okaydev.co; полотно https://claude.ai/artifact/5iUSKEgDpmjm3pyZxkuPGx#artboard-D):
    плавний вертикальний градієнт (фіолетовий → бузковий → білий) під першим екраном, заголовок на кольорових плашках, білі картки предметів, жовтий блок тем, темні смуги відео/цін/підвалу.
+   Картки предметів — стиль «Big numbers» з того ж макета: бузковий градієнт, біла рамка 1px, заокруглення 32px, багатошарова фіолетова тінь.
    Шапка — як у Figma All Right (Body_Individual-lessons): скляна «таблетка» з внутрішнім світлом і м'якою фіолетовою тінню, кнопка «Вхід» з фіолетовою обвідкою.
    Кнопки помаранчеві з білим текстом, при наведенні заливаються фіолетовим. Мобільна колонка до 480px; десктоп — окремий етап.
    Стани ставить smm26.js атрибутами на <html>: data-smm-cur (предмет квізу), data-smm-at (крок), data-smm-dir (напрям переходу f|b),
@@ -53,7 +54,7 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_h1-v{margin-top:12px;background:var(--smm-violet);rotate:-2deg}
 .smm_h1-o{margin:-4px 0 0 10px;background:var(--smm-orange)}
 .smm_subjects{position:relative;display:flex;flex-direction:column;gap:14px;margin:0 -6px;padding:8px 0 14px}
-.smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border-radius:28px;background:var(--smm-card);color:var(--smm-ink);text-decoration:none;box-shadow:0 4px 0 rgba(130,60,220,.14),0 14px 28px -18px rgba(60,20,120,.45);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
+.smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border:1px solid #fff;border-radius:32px;background:linear-gradient(180deg,#f8f4ff 0,#f5f0ff 100%);color:var(--smm-ink);text-decoration:none;box-shadow:0 4px 9px rgba(151,98,253,.05),0 17px 17px rgba(151,98,253,.04),0 37px 22px rgba(151,98,253,.03),0 66px 26px rgba(151,98,253,.01),0 103px 29px rgba(151,98,253,0);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
 .smm_subj::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--smm-violet);transform:translateY(102%);transition:transform .6s var(--smm-ease)}
 .smm_subj:active{transform:scale(.985)}
 .smm_subj-ic{flex:0 0 72px;height:72px;border-radius:22px;display:grid;place-items:center;font:900 25px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
