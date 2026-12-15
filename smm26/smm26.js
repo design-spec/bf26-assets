@@ -667,7 +667,24 @@
   /* ---------------------------------------------------------------- картки «Що зупиняє»: накладання під час прокрутки */
 
   function initStack() {
-    var cards = $$('.smm_obj'); if (cards.length < 2 || reduceMotion) return;
+    var cards = $$('.smm_obj'); if (cards.length < 2) return;
+    /* Липка картка відклеюється, коли її низ (з margin) доходить до кінця списку. Картки різної висоти відклеювались
+       у різний час, і вищі «переганяли» стос. Добавляємо нижчим карткам margin-bottom до висоти найвищої
+       (і стільки ж від'ємного margin-top наступній, щоб відступи між картками не змінились): тепер стос
+       збирається в останню картку по черзі знизу вгору. offsetHeight не враховує scale. */
+    function level() {
+      cards.forEach(function (c) { c.style.marginBottom = ''; c.style.marginTop = ''; });
+      var hs = cards.map(function (c) { return c.offsetHeight; }), hMax = Math.max.apply(null, hs);
+      cards.forEach(function (c, i) {
+        if (i === cards.length - 1) return;
+        var d = hMax - hs[i]; if (!d) return;
+        c.style.marginBottom = d + 'px'; cards[i + 1].style.marginTop = -d + 'px';
+      });
+    }
+    level();
+    if ('ResizeObserver' in window) { var lt, ro = new ResizeObserver(function () { clearTimeout(lt); lt = setTimeout(level, 60); }); cards.forEach(function (c) { ro.observe(c); }); }   // самі картки: margin не міняє їхній розмір, тож без зациклення
+    else addEventListener('resize', level);
+    if (reduceMotion) return;
     var ticking = false;
     function fx() {
       ticking = false;
