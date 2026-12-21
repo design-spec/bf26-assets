@@ -57,8 +57,8 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_h1-l{display:block;padding-left:4px}
 .smm_h1-v,.smm_h1-o{padding:8px 16px;border-radius:18px;font-size:1.12em;line-height:1.08;color:#fff}   /* плашки як у Figma All Right (1:1064): радіус 12 на висоті 45px → пропорційно 18px на нашій ~65px; кольори й шрифт — як були */
 @supports (corner-shape:squircle){.smm_h1-v,.smm_h1-o{border-radius:29px;corner-shape:squircle}}   /* Figma corner smoothing 60% (iOS): крива займає ~1.6 радіуса; де corner-shape нема — звичайні 18px */
-.smm_h1-v{margin-top:12px;background:var(--smm-violet)}
-.smm_h1-o{margin:6px 0 0 10px;background:var(--smm-orange)}
+.smm_h1-v{margin-top:12px;background:var(--smm-violet);transform:rotate(2deg)}
+.smm_h1-o{position:relative;margin:-10px 0 0 10px;background:var(--smm-orange);transform:rotate(-2deg)}   /* «чекає» трохи заходить на «дитина» (−10px) і лежить поверх; легкі нахили +2° / −2° у різні боки: плашки розходяться ліворуч (хвостик «д» не закривається) і сходяться праворуч */
 .smm_subjects{position:relative;display:flex;flex-direction:column;gap:14px;margin:0 -6px;padding:8px 0 14px}
 .smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border:1px solid #fff;border-radius:32px;background:var(--smm-card-grad);color:var(--smm-ink);text-decoration:none;box-shadow:var(--smm-card-shdw);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
 .smm_subj::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--smm-violet);transform:translateY(102%);transition:transform .6s var(--smm-ease)}
