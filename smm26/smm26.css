@@ -230,6 +230,10 @@ html[data-smm-open] .smm_quiz{display:flex}
 .smm_q-prog{display:none}
 .smm_q-logo{grid-column:2;display:block;width:120px;height:23px;color:var(--smm-violet);line-height:0}
 .smm_q-logo svg{width:100%;height:100%}
+.smm_q-logo[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .1s}
+.smm_q-logo[role="button"]:active{transform:scale(.96)}
+@media (hover:hover){.smm_q-logo[role="button"]:hover{opacity:.8}}
+html[data-smm-at="sending"] .smm_q-logo{pointer-events:none}
 .smm_q-cnt{grid-column:3;justify-self:end;font:500 16px/1 var(--smm-font);color:var(--smm-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
 .smm_q-cnt b{font-weight:inherit;color:var(--smm-violet)}
 html[data-smm-noprog] .smm_q-cnt{visibility:hidden}
