@@ -360,8 +360,9 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
 @keyframes smm-bar{from{clip-path:inset(-8px 100% -8px -8px)}to{clip-path:inset(-8px)}}
 @keyframes smm-pop{0%{opacity:0;transform:scale(.4) rotate(-12deg)}70%{opacity:1;transform:scale(1.06) rotate(3deg)}100%{opacity:1;transform:none}}
 @keyframes smm-float{0%,100%{transform:perspective(800px) rotateY(-10deg) rotate(-2deg) translateY(0)}50%{transform:perspective(800px) rotateY(10deg) rotate(3deg) translateY(-8px)}}
-@keyframes smm-inF{from{opacity:0;transform:perspective(900px) translateX(60px) rotateY(-55deg)}to{opacity:1;transform:none}}
-@keyframes smm-inB{from{opacity:0;transform:perspective(900px) translateX(-60px) rotateY(55deg)}to{opacity:1;transform:none}}
+/* v1.1.24: перехід між екранами квізу спрощено — замість 3D-перевороту картки легкий зсув на 24px у бік руху з проявою */
+@keyframes smm-inF{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes smm-inB{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 @keyframes smm-rv{from{opacity:0;transform:translateY(40px)}to{opacity:1;transform:none}}
 @keyframes smm-tilt{from{opacity:.3;transform:perspective(700px) rotateX(32deg) scale(.88)}to{opacity:1;transform:none}}
 /* перший екран (v1.1.22): плашки вистрибують пружинкою; «чекає» зрідка нетерпляче похитується; квадрати EN/DE/MA підстрибують; по картках предметів пробігає відблиск; стрілки зрідка підштовхують праворуч */
@@ -389,9 +390,9 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
   .smm_subj-go{animation:smm-nudge 4s ease-in-out 2s infinite}
   .smm_subj:nth-child(2) .smm_subj-go{animation-delay:2.25s}
   .smm_subj:nth-child(3) .smm_subj-go{animation-delay:2.5s}
-  /* переходи між екранами квізу: картка перевертається вперед / назад */
-  html[data-smm-dir="f"] .smm_scr.is-on{animation:smm-inF .8s var(--smm-ease) both;transform-origin:0 50%}
-  html[data-smm-dir="b"] .smm_scr.is-on{animation:smm-inB .8s var(--smm-ease) both;transform-origin:100% 50%}
+  /* переходи між екранами квізу: легкий зсув уперед / назад із проявою */
+  html[data-smm-dir="f"] .smm_scr.is-on{animation:smm-inF .4s cubic-bezier(.22,1,.36,1) both}
+  html[data-smm-dir="b"] .smm_scr.is-on{animation:smm-inB .4s cubic-bezier(.22,1,.36,1) both}
 }
 @supports (animation-timeline:view()){
   @media (prefers-reduced-motion:no-preference){
