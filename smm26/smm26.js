@@ -615,7 +615,7 @@
     if (act) {
       var a = act.getAttribute('data-smm-act'), place = act.getAttribute('data-smm-place') || (obj ? 'objection' : '');
       e.preventDefault();
-      if (a === 'share') { share(); return; }
+      if (a === 'share') { share(act); return; }
       var pp = { place: place, action: a }; if (objKey) pp.objection = objKey;
       track('smm_cta_click', pp);
       if (a === 'prices') scrollToEl($('#prices'), 8);
@@ -652,21 +652,42 @@
   }
 
   // «Надіслати другому з батьків»: меню «Поділитися» телефону, інакше — копіювання посилання
-  function share() {
-    var url = location.origin + location.pathname, done = function (m) { track('smm_share_click', { method: m, objection: 'consult' }); };
-    var copied = $('[data-smm-copied]');
-    var showCopied = function () { if (!copied) return; copied.classList.add('is-on'); setTimeout(function () { copied.classList.remove('is-on'); }, 3000); };
-    if (navigator.share) {
-      navigator.share({ title: doc.title, text: T.shareText || '', url: url }).then(function () { done('share'); }, function () {});
-      return;
-    }
+  // «Скопіювати посилання на сторінку» (картка «Порадитися з чоловіком чи дружиною»): завжди копіює адресу сторінки, без системного меню «Поділитися».
+  // Вигляд — як copy-button-variants (21st.dev): іконки «копіювати» / «готово» і два підписи перехресно згасають (CSS .smm_cp*).
+  // Підписи беруться з Webflow: кнопка — початковий, [data-smm-copied] — «Посилання скопійовано».
+  var CP_ICONS = '<svg class="smm_cp-cp" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+    '<svg class="smm_cp-ok" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+  function initCopyBtn() {
+    $$('[data-smm-act="share"]').forEach(function (b) {
+      if (b.querySelector('.smm_cp-ic')) return;
+      var box = b.closest('.smm_obj-body') || doc, c = $('[data-smm-copied]', box) || $('[data-smm-copied]');
+      var t1 = txt(b), t2 = txt(c) || t1;
+      var ic = doc.createElement('span'); ic.className = 'smm_cp-ic'; ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = CP_ICONS;
+      var lab = doc.createElement('span'); lab.className = 'smm_cp-t'; lab.setAttribute('aria-live', 'polite');
+      var a = doc.createElement('span'); a.className = 'smm_cp-a'; a.textContent = t1;
+      var d = doc.createElement('span'); d.className = 'smm_cp-b'; d.textContent = t2; d.setAttribute('aria-hidden', 'true');
+      lab.appendChild(a); lab.appendChild(d);
+      b.textContent = ''; b.appendChild(ic); b.appendChild(lab); b.classList.add('smm_cp'); b.setAttribute('role', 'button');
+    });
+  }
+  function share(btn) {
+    var url = location.origin + location.pathname;
+    var ok = function () {
+      track('smm_share_click', { method: 'copy', objection: 'consult' });
+      if (!btn) return;
+      var a = $('.smm_cp-a', btn), d = $('.smm_cp-b', btn);
+      btn.classList.add('is-copied'); if (a && d) { a.setAttribute('aria-hidden', 'true'); d.removeAttribute('aria-hidden'); }
+      clearTimeout(btn.smmT);
+      btn.smmT = setTimeout(function () { btn.classList.remove('is-copied'); if (a && d) { d.setAttribute('aria-hidden', 'true'); a.removeAttribute('aria-hidden'); } }, 2500);
+    };
     var fallback = function () {
       var ta = doc.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-      doc.body.appendChild(ta); ta.select(); try { doc.execCommand('copy'); } catch (e) {} ta.remove(); showCopied(); done('copy');
+      doc.body.appendChild(ta); ta.select(); try { doc.execCommand('copy'); } catch (e) {} ta.remove(); ok();
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { showCopied(); done('copy'); }, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fallback);
     else fallback();
   }
+
 
   /* ---------------------------------------------------------------- картки «Що зупиняє»: накладання під час прокрутки */
 
@@ -884,6 +905,7 @@
   function init() {
     if ('scrollRestoration' in history) { try { history.scrollRestoration = 'manual'; } catch (e) {} }
     fillStatic();
+    initCopyBtn();
     setTab('en', false);
     if (quiz && form) {
       form.setAttribute('novalidate', '');
