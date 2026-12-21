@@ -349,8 +349,8 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
    рядки — список із тонкими лініями, іконка рядка — 3D-емоджі вибраної відповіді (ставить smm26.js), інтереси — чипи.
    Висота блоку з Чарлі залежить від висоти екрана: 188px на 844, менше на низьких (SE 667 — 88px), щоб анкета влазила без прокрутки. */
 .smm_prof-hero{flex:0 0 auto;height:clamp(88px,calc(100vh - 640px),188px);height:clamp(88px,calc(100dvh - 640px),188px);display:flex;align-items:center;justify-content:center;gap:4px;padding:0 22px}
-.smm_prof-cha{align-self:flex-end;height:75%;width:auto;max-width:none;aspect-ratio:760/640;margin-bottom:-6px;display:block}
-.smm_prof-bub{align-self:flex-start;margin-top:8px;max-width:158px;padding:10px 12px;border-radius:18px 18px 18px 4px;background:#fff;box-shadow:0 8px 22px rgba(130,60,220,.16);font:700 14px/1.3 var(--smm-font);color:var(--smm-ink);transform-origin:0 100%}
+.smm_prof-cha{flex:none;align-self:flex-end;position:relative;z-index:2;height:min(calc(100% + 22px),160px);width:auto;max-width:none;aspect-ratio:760/640;margin-bottom:-22px;display:block;filter:drop-shadow(0 8px 12px rgba(130,60,220,.18))}   /* v1.1.39: більша голова — визирає з-за краю аркуша (заходить на 22px поверх його верхнього відступу) */
+.smm_prof-bub{flex:0 1 auto;min-width:0;align-self:flex-start;margin-top:8px;max-width:158px;padding:10px 12px;border-radius:18px 18px 18px 4px;background:#fff;box-shadow:0 8px 22px rgba(130,60,220,.16);font:700 14px/1.3 var(--smm-font);color:var(--smm-ink);transform-origin:0 100%}
 @media (min-height:760px){.smm_prof-bub{margin-top:26px}}
 [data-smm-step="profile"] .smm_scr-main{position:relative;z-index:1;background:#fff;border-radius:32px 32px 0 0;box-shadow:0 -12px 40px rgba(130,60,220,.12);padding:24px 22px 8px}
 [data-smm-step="profile"] .smm_scr-foot{position:relative;z-index:2;background:#fff}
@@ -366,7 +366,7 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
 .smm_prow-v{margin-top:2px;font:800 16px/1.35 var(--smm-font)}
 .smm_prow-v[data-smm-sum="child_hobby"]{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
 .smm_prow-chip{padding:4px 11px;border-radius:999px;background:#f2ebff;font:700 14px/1.3 var(--smm-font)}
-@media (max-height:700px){[data-smm-step="profile"] .smm_scr-main{padding-top:18px}.smm_prow{padding:8px 0}}
+@media (max-height:700px){[data-smm-step="profile"] .smm_scr-main{padding-top:18px}.smm_prow{padding:7px 0}}
 @keyframes smm-sheet{from{opacity:0;transform:translateY(56px)}to{opacity:1;transform:none}}
 @keyframes smm-prow{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes smm-bubp{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
