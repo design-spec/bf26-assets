@@ -174,6 +174,14 @@
     }
     cdnImg('.smm_obj', 'data-smm-obj', '.smm_obj-img', 'obj-');
     cdnImg('.smm_topic', 'data-smm-topic', '.smm_topic-img', 'topic-');
+    // квіз, інфо-крок про вік: img/age-<предмет>-<група>.webp (960×960); англійська й німецька — спільні «en», математики поки немає
+    if (BASE) $$('.smm_ageinfo').forEach(function (c) {
+      var subj = (c.getAttribute('data-smm-for') || '').split(' ')[0], g = c.getAttribute('data-smm-group'),
+        im = $('.smm_scr-img', c), src = im && im.getAttribute('src') || '';
+      if (subj !== 'en' || !g || !im || (src && !/placeholder|(^|\/)ph(\.svg)?$/.test(src))) return;
+      im.removeAttribute('srcset'); im.removeAttribute('sizes');
+      im.src = BASE + 'img/age-en-' + g + '.webp';
+    });
     // placeholder у Webflow — зарезервований атрибут (поле отримує «Example Text»): справжній текст лежить у data-smm-ph
     $$('[data-smm-ph]').forEach(function (el) { el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
     // Webflow обрізає пробіли на межах вбудованих елементів («Від237 ₴за урок») — повертаємо їх
