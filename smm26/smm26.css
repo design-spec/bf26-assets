@@ -200,15 +200,18 @@ html[data-smm-tab="math"] .smm_perks [data-smm-for]:not([data-smm-for~="math"]){
 .smm_quiz{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#ece2fd 0,#f7f3fe 22%,#fff 42%,#fff 72%,#fff4ea 100%);color:var(--smm-ink);font-family:var(--smm-font);height:100%;height:100dvh}
 html[data-smm-open] .smm_quiz{display:flex}
 @media (min-width:600px){.smm_quiz{left:50%;right:auto;width:var(--smm-col);transform:translateX(-50%);box-shadow:0 0 0 100vmax rgba(12,12,12,.5)}}
-.smm_q-top{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 20px 10px;min-height:64px}
-.smm_q-back{flex:0 0 44px;width:44px;height:44px;border-radius:50%;background:var(--smm-ink);color:#fff;display:grid;place-items:center;font:800 18px/1 var(--smm-font);cursor:pointer;user-select:none}
-.smm_q-prog{flex:1;height:6px;border-radius:3px;background:#eaeaea;overflow:hidden}
-.smm_q-bar{height:100%;width:0;border-radius:3px;background:var(--smm-violet);transition:width .7s var(--smm-ease)}
-.smm_q-logo{display:none;width:110px;height:21px;margin:0 auto;color:var(--smm-violet);line-height:0}
+/* Шапка квізу — як у квізі allright.com (sign-up/long/charlie): тонка стрілка «назад» ліворуч, лого по центру, лічильник «3 / 20» праворуч (поточний крок фіолетовий); без смужки прогресу.
+   Стрілку й лічильник ставить smm26.js (у Webflow-розмітці лише «←» і порожня шапка). На екранах квізу дитини лічильник прихований (там свій «1/4»). */
+.smm_q-top{flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top,0px)) 22px 8px;min-height:56px}
+.smm_q-back{justify-self:start;width:44px;height:44px;margin-left:-10px;border-radius:50%;background:transparent;color:#6d5c70;display:grid;place-items:center;font:500 22px/1 var(--smm-font);cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .2s}
+.smm_q-back svg{width:24px;height:20px}
+@media (hover:hover){.smm_q-back:hover{background:rgba(130,60,220,.08)}}
+.smm_q-prog{display:none}
+.smm_q-logo{grid-column:2;display:block;width:120px;height:23px;color:var(--smm-violet);line-height:0}
 .smm_q-logo svg{width:100%;height:100%}
-html[data-smm-noprog] .smm_q-prog{display:none}
-html[data-smm-noprog] .smm_q-logo{display:block}
-html[data-smm-noprog] .smm_q-top::after{content:"";flex:0 0 44px}
+.smm_q-cnt{grid-column:3;justify-self:end;font:500 16px/1 var(--smm-font);color:var(--smm-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.smm_q-cnt b{font-weight:inherit;color:var(--smm-violet)}
+html[data-smm-noprog] .smm_q-cnt{visibility:hidden}
 .smm_q-wform{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
 .smm_q-form{flex:1;min-height:0;margin:0;display:flex;flex-direction:column}
 .smm_q-done,.smm_q-fail,.smm_q-wform>.w-form-done,.smm_q-wform>.w-form-fail{display:none!important}
@@ -240,10 +243,13 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
 .smm_age-wide{grid-column:1/-1;height:60px;flex-direction:row;gap:8px}
 .smm_age.is-sel{background:var(--smm-violet);color:#fff}
 .smm_age.is-sel .smm_age-u{color:rgba(255,255,255,.85)}
-.smm_kid{margin-top:18px;display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;border-radius:999px;background:var(--smm-ink);color:#fff;cursor:pointer;font:700 15px/1.3 var(--smm-font);user-select:none}
-.smm_kid-ic{flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:var(--smm-green);display:grid;place-items:center;font-size:21px;line-height:1}
-.smm_kid-txt{flex:1;min-width:0}
-.smm_kid-go{color:var(--smm-green);font-weight:800}
+/* «Я дитина» — спокійна світло-фіолетова кнопка без підпису (підпис «Пройти свій квіз» прихований), щоб не відволікала від вибору віку */
+.smm_kid{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px;border-radius:999px;background:#f1eafe;color:var(--smm-violet);cursor:pointer;font:800 16px/1.3 var(--smm-font);user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .25s,transform .1s}
+.smm_kid:active{transform:scale(.98)}
+@media (hover:hover){.smm_kid:hover{background:var(--smm-violet-pale)}}
+.smm_kid-ic{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:19px;line-height:1}
+.smm_kid-txt{min-width:0}
+.smm_kid-go{display:none}
 
 /* Варіанти відповіді — сірі плашки з номером, вибрана заливається фіолетовим */
 .smm_opts{counter-reset:smm-o;display:flex;flex-direction:column;gap:8px}

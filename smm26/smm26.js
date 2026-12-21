@@ -178,6 +178,10 @@
   var S = { subj: null, step: null, hist: [], place: '', a: {}, sel: {}, fails: 0, sending: false, eventId: null };
   function resetAnswers() { S.a = { child_hobby: [] }; S.sel = {}; S.fails = 0; }
   resetAnswers();
+  // шапка квізу як у квізі allright.com: стрілка-іконка замість «←» і лічильник кроків «3 / 20» (у Webflow-розмітці його немає — додаємо тут)
+  var qTop = quiz && $('.smm_q-top', quiz), qCnt = qTop && $('[data-smm-cnt]', qTop), qBack = quiz && $('[data-smm-back]', quiz);
+  if (qBack && !qBack.querySelector('svg')) qBack.innerHTML = '<svg viewBox="0 0 16 13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M.602 6.352c0 .234.101.468.28.64l5.157 5.149c.188.18.39.265.617.265.492 0 .852-.351.852-.828a.83.83 0 00-.258-.617L5.492 9.18 3.227 7.11l1.82.109h9.469c.515 0 .875-.36.875-.867 0-.516-.36-.875-.875-.875h-9.47l-1.812.109 2.258-2.07L7.25 1.734a.83.83 0 00.258-.617c0-.476-.36-.828-.852-.828-.226 0-.437.086-.64.281L.883 5.703a.9.9 0 00-.281.649z"/></svg>';
+  if (qTop && !qCnt) { qCnt = doc.createElement('div'); qCnt.className = 'smm_q-cnt'; qCnt.setAttribute('data-smm-cnt', ''); qTop.appendChild(qCnt); }
   function order() { return (CFG.orders || {})[S.subj] || CFG.orders.en; }
   function isOpen() { return root.hasAttribute('data-smm-open'); }
   function scr(step) { return quiz && $('[data-smm-step="' + step + '"]', quiz); }
@@ -220,7 +224,7 @@
     $$('.smm_scr', quiz).forEach(function (el) { el.classList.toggle('is-on', el.getAttribute('data-smm-step') === step); });
     root.setAttribute('data-smm-at', step);
     var o = order(), i = o.indexOf(step), kid = KID_STEPS.indexOf(step);
-    if (i > -1) { root.removeAttribute('data-smm-noprog'); $('[data-smm-bar]', quiz).style.width = Math.round((i + 1) / o.length * 100) + '%'; }
+    if (i > -1) { root.removeAttribute('data-smm-noprog'); if (qCnt) qCnt.innerHTML = '<b>' + (i + 1) + '</b> / ' + o.length; }
     else root.setAttribute('data-smm-noprog', '');
     var main = $('.smm_scr-main', scr(step)); if (main) main.scrollTop = 0;
     renderStep(step);
