@@ -23,6 +23,8 @@
   var K = { attr: 'smm26:attr', lead: 'smm26:lead' };
   var QUIZ_VERSION = CFG.quizVersion || 'smm26_v1';
   var PLANS_API = 'https://allright.com/api/v1/payment-plans';
+  // тека цього скрипта (CDN або локально code/) — звідти беремо img/charlie.riv; currentScript є лише під час першого виконання
+  var BASE = (function () { var s = doc.currentScript && doc.currentScript.src; return s ? s.replace(/[^\/]*$/, '') : ''; })();
   root.setAttribute('data-smm', '');
 
   /* ---------------------------------------------------------------- helpers */
@@ -886,6 +888,120 @@
       });
   }
 
+  /* ---------------------------------------------------------------- Чарлі на першому екрані (Rive) */
+  // Голова лисеняти Чарлі з файлу аніматора: img/charlie.riv — полегшена копія charlie_ai_test_andrii_v2.riv (charlie_slim.py:
+  // без метаданих картинок і без реквізиту інших анімацій). JS замінює <img class="smm_hero-pic"> (заглушка у Webflow) на div.smm_hero-pic.smm_cha:
+  // спершу статичний кадр (img/charlie.webp — той самий кадр, з якого стартує анімація), потім canvas Rive поверх.
+  // Рантайм Rive (canvas-lite, ~410 КБ) вантажимо після load сторінки, у простої; без нього, із «зменшеним рухом» або Save-Data лишається статичний кадр.
+  // Режисура: idle_regular по колу; кліпання кожні 2–5 с (іноді двічі); раз на 5–9 с — «настрій» (сміх, підморгування, сердечка, позіхання, помах);
+  // перший — помах (hello), позіхання не частіше ніж раз на 25 с, один настрій двічі поспіль не буває. Поза екраном, у фоні й під квізом — пауза.
+  var RIVE_JS = 'https://cdn.jsdelivr.net/npm/@rive-app/canvas-lite@2.61.0/';
+  var CHA_REGION = { minX: 225, minY: 60, maxX: 1745, maxY: 1340 };   // ділянка артборда в canvas: 19:16, рамка × 1,36 (запас під помах і сердечка)
+  // [скільки грати, с; зсув старту, с; вага вибору] — тривалість = поки анімація рухається (далі в .riv статичний хвіст), hello — без «виростання» з нуля
+  var CHA_MOODS = { laughter: [2, 0, 4], wink: [0.7, 0, 3], love_short: [1.5, 0, 2], yawn: [2.4, 0, 2], hello: [1.4, 0.3, 2] };
+  var chaApi = {};
+
+  function initCharlie() {
+    var img = $('img.smm_hero-pic');
+    if (!img) return;
+    var box = doc.createElement('div');
+    box.className = img.className + ' smm_cha';
+    box.setAttribute('aria-hidden', 'true');
+    img.parentNode.replaceChild(box, img);
+    chaApi.box = box;
+    if (reduceMotion || !BASE || !window.WebAssembly || !window.fetch || !window.Promise) return;
+    var con = navigator.connection;
+    if (con && (con.saveData || /2g$/.test(con.effectiveType || ''))) return;
+    function later() { if (window.requestIdleCallback) requestIdleCallback(loadRive, { timeout: 2000 }); else setTimeout(loadRive, 300); }
+    if (doc.readyState === 'complete') later(); else addEventListener('load', later);
+    function loadRive() {
+      var s = doc.createElement('script');
+      s.src = RIVE_JS + 'rive.js'; s.async = true;
+      s.onload = function () {
+        var R = window.rive;
+        if (!R || !R.RuntimeLoader) return;
+        try { R.RuntimeLoader.setWasmUrl(RIVE_JS + 'rive.wasm'); } catch (e) {}
+        var riv = fetch(BASE + 'img/charlie.riv').then(function (r) { if (!r.ok) throw new Error('riv ' + r.status); return r.arrayBuffer(); });
+        Promise.all([R.RuntimeLoader.awaitInstance(), riv])
+          .then(function (a) { return a[0].load(new Uint8Array(a[1])).then(function (file) { playCharlie(box, a[0], file); }); })
+          .catch(function (e) { log('charlie', e); });
+      };
+      doc.head.appendChild(s);
+    }
+  }
+
+  function playCharlie(box, rv, file) {
+    var ab = file.artboardByName('charlie_ai_animation');
+    if (!ab) return;
+    function inst(n) { var a = ab.animationByName(n); return a ? new rv.LinearAnimationInstance(a, ab) : null; }
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    var idle = inst('idle_regular');
+    if (!idle) return;
+    var cv = doc.createElement('canvas');
+    box.appendChild(cv);
+    var rd = rv.makeRenderer(cv);
+    var T = 0, mood = null, blink = null, nextBlink = rnd(1.5, 3), nextMood = 0.8, lastMood = '', lastYawn = -99, forced = 'hello';
+    function pick() {
+      var ks = Object.keys(CHA_MOODS).filter(function (k) { return k !== lastMood && (k !== 'yawn' || T - lastYawn > 25); });
+      var sum = 0, i, r;
+      for (i = 0; i < ks.length; i++) sum += CHA_MOODS[ks[i]][2];
+      r = Math.random() * sum;
+      for (i = 0; i < ks.length; i++) { r -= CHA_MOODS[ks[i]][2]; if (r <= 0) return ks[i]; }
+      return ks[0];
+    }
+    function step(dt) {
+      T += dt;
+      idle.advance(dt); idle.apply(1);
+      if (!mood && !blink && T >= nextMood) {
+        var n = forced || pick(), m = CHA_MOODS[n], a = m && inst(n);
+        forced = '';
+        if (a) { if (m[1]) a.advance(m[1]); mood = { a: a, n: n, t: 0, len: m[0] - m[1] }; lastMood = n; if (n === 'yawn') lastYawn = T; }
+        else nextMood = T + 6;
+      }
+      if (mood) {   // настрій поверх idle: м'який вхід 0,15 с і вихід 0,3 с, щоб поза голови не стрибала
+        mood.a.advance(dt); mood.t += dt;
+        mood.a.apply(Math.max(0, Math.min(1, mood.t / 0.15, (mood.len - mood.t) / 0.3)));
+        if (mood.t >= mood.len) { mood.a.delete(); mood = null; nextMood = T + rnd(5, 9); nextBlink = Math.max(nextBlink, T + rnd(1, 2.5)); }
+      } else if (!blink && T >= nextBlink) blink = { a: inst('blink'), t: 0 };
+      if (blink) {   // кліпання (0,14 с на початку blink) — повна сила, воно чіпає лише повіки
+        if (blink.a) { blink.a.advance(dt); blink.a.apply(1); }
+        blink.t += dt;
+        if (blink.t >= 0.22 || !blink.a) { if (blink.a) blink.a.delete(); blink = null; nextBlink = T + (Math.random() < 0.2 ? 0.12 : rnd(2, 5)); }
+      }
+      ab.advance(dt);
+    }
+    function fit() {
+      var d = Math.min(window.devicePixelRatio || 1, 3), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+      if (w && h && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
+    }
+    function draw() {
+      rd.clear(); rd.save();
+      rd.align(rv.Fit.contain, rv.Alignment.center, { minX: 0, minY: 0, maxX: cv.width, maxY: cv.height }, CHA_REGION);
+      ab.draw(rd); rd.restore();
+    }
+    var vis = true, pending = false, last = 0, live = false, dead = false;
+    function on() { return vis && !dead && !doc.hidden && !isOpen(); }
+    function loop(ts) {
+      pending = false;
+      if (!on()) return;
+      var dt = last ? Math.min((ts - last) / 1000, 0.05) : 0;
+      last = ts;
+      try { step(dt); draw(); }
+      catch (e) { dead = true; box.classList.remove('is-live'); log('charlie', e); return; }
+      if (!live) { live = true; box.classList.add('is-live'); }
+      pending = true; rv.requestAnimationFrame(loop);
+    }
+    function kick() { if (!pending && on()) { last = 0; pending = true; rv.requestAnimationFrame(loop); } }
+    fit();
+    addEventListener('resize', fit);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[es.length - 1].isIntersecting; kick(); }).observe(box);
+    if ('MutationObserver' in window) new MutationObserver(kick).observe(root, { attributes: true, attributeFilter: ['data-smm-open'] });
+    doc.addEventListener('visibilitychange', kick);
+    chaApi.play = function (n) { if (CHA_MOODS[n]) { forced = n; nextMood = T; } };
+    chaApi.state = function () { return { t: Math.round(T * 10) / 10, mood: mood && mood.n, blink: !!blink, live: live, running: pending, w: cv.width, h: cv.height }; };
+    kick();
+  }
+
   /* ---------------------------------------------------------------- перегляд блоків і глибина прокрутки */
 
   function initViews() {
@@ -914,6 +1030,7 @@
   function init() {
     if ('scrollRestoration' in history) { try { history.scrollRestoration = 'manual'; } catch (e) {} }
     fillStatic();
+    initCharlie();
     initCopyBtn();
     setTab('en', false);
     if (quiz && form) {
@@ -939,7 +1056,7 @@
     if (abVariant && abNew) track('smm_ab_assigned', { ab: abVariant, ab_test: AB.id });
     var deep = (params.get('s') || '').toLowerCase();
     if (SUBJECTS.indexOf(deep) > -1) startSubject(deep, 'deeplink');
-    window.SMM26 = { state: S, track: track, open: openQuiz, close: closeQuiz, go: go, locale: LOCALE, ab: abVariant };
+    window.SMM26 = { state: S, track: track, open: openQuiz, close: closeQuiz, go: go, locale: LOCALE, ab: abVariant, charlie: chaApi };
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })();

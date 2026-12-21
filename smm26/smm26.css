@@ -53,6 +53,14 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 .smm_hero{padding-top:20px;padding-left:16px;padding-right:16px}
 .smm_hero-top{position:relative;min-height:196px;padding-bottom:24px}
 .smm_hero-pic{position:absolute;z-index:1;right:-6px;top:46px;width:min(42vw,190px);height:auto;aspect-ratio:19/16;object-fit:contain}
+/* Чарлі (Rive): JS замінює <img> на div.smm_hero-pic.smm_cha — статичний кадр у ::before, жива анімація в canvas; обидва ширші за рамку на 18% з кожного боку
+   (запас під помах рукою й сердечка), рамка трохи лівіше — щоб рука не різалась краєм екрана. Заглушку з Webflow не показуємо зовсім. */
+html[data-smm] img.smm_hero-pic{visibility:hidden}
+.smm_hero-pic.smm_cha{right:14px;pointer-events:none}
+.smm_cha::before,.smm_cha canvas{content:"";position:absolute;top:-18%;left:-18%;width:136%;height:136%}
+.smm_cha::before{background:url(img/charlie.webp) center/contain no-repeat}
+.smm_cha canvas{display:block}
+.smm_cha.is-live::before{visibility:hidden}
 .smm_h1{position:relative;z-index:2;margin:0;display:flex;flex-direction:column;align-items:flex-start;font:900 clamp(34px,10.4vw,44px)/1.1 var(--smm-font);letter-spacing:-.025em;color:var(--smm-ink)}
 .smm_h1-l{display:block;padding-left:4px}
 .smm_h1-v,.smm_h1-o{padding:8px 16px;border-radius:18px;font-size:1.12em;line-height:1.08;color:#fff}   /* плашки як у Figma All Right (1:1064): радіус 12 на висоті 45px → пропорційно 18px на нашій ~65px; кольори й шрифт — як були */
@@ -363,6 +371,7 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
 @keyframes smm-rise{from{opacity:0;transform:translateY(30px)}}
 @keyframes smm-bar{from{clip-path:inset(-8px 100% -8px -8px)}to{clip-path:inset(-8px)}}
 @keyframes smm-pop{0%{opacity:0;transform:scale(.4) rotate(-12deg)}70%{opacity:1;transform:scale(1.06) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes smm-bob{0%,100%{transform:none}50%{transform:translateY(-5px)}}
 @keyframes smm-float{0%,100%{transform:perspective(800px) rotateY(-10deg) rotate(-2deg) translateY(0)}50%{transform:perspective(800px) rotateY(10deg) rotate(3deg) translateY(-8px)}}
 /* v1.1.24: перехід між екранами квізу спрощено — замість 3D-перевороту картки легкий зсув на 24px у бік руху з проявою */
 @keyframes smm-inF{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
@@ -382,6 +391,7 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
   .smm_h1-v{animation:smm-plq .9s cubic-bezier(.22,1,.36,1) .3s backwards}
   .smm_h1-o{animation:smm-plq .9s cubic-bezier(.22,1,.36,1) .5s backwards,smm-wig 7s ease-in-out 2.2s infinite}
   .smm_hero-pic{animation:smm-pop .9s var(--smm-ease) .35s backwards,smm-float 6s cubic-bezier(.45,.05,.55,.95) 1.25s infinite}
+  .smm_hero-pic.smm_cha{animation:smm-pop .9s var(--smm-ease) .35s backwards,smm-bob 5s ease-in-out 1.25s infinite}   /* Чарлі рухається сам — замість 3D-гойдання лише легке «дихання» */
   .smm_subj{animation:smm-rise 1s var(--smm-ease) .45s backwards}
   .smm_subj:nth-child(2){animation-delay:.6s}
   .smm_subj:nth-child(3){animation-delay:.75s}
