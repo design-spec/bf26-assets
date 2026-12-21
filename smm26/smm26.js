@@ -313,6 +313,7 @@
         goals: S.a.goals || '', is_studied_before: S.a.is_studied_before || '', child_hobby: S.a.child_hobby.join(', '), temperament: S.a.temperament || '' };
       $$('[data-smm-sum]', el).forEach(function (r) { r.textContent = sum[r.getAttribute('data-smm-sum')] || '—'; });
     }
+    if (step === 'phone') itiPad();
     if (['name', 'hobby', 'phone', 'email'].indexOf(step) > -1) syncCta(step);
   }
 
@@ -392,7 +393,15 @@
     if (home) { pref = pref.filter(function (c) { return c !== home; }); pref.unshift(home); }
     ITI = window.intlTelInput(tel, { initialCountry: home || 'auto', preferredCountries: pref, separateDialCode: true,
       autoPlaceholder: 'polite', utilsScript: CFG.phone.utilsUrl, formatOnDisplay: false });
-    tel.addEventListener('countrychange', function () { syncCta('phone'); });
+    tel.addEventListener('countrychange', function () { itiPad(); syncCta('phone'); });
+    addEventListener('resize', itiPad);
+  }
+  // iti ставить полю відступ зліва за шириною блока «прапорець +380 ▾», виміряною, поки екран квізу прихований (на клоні без наших стилів) —
+  // виходить вужче за справжній, і цифри та підказка залазять під код і стрілку (видно на iPhone). Перераховуємо за реальною шириною,
+  // щойно екран телефону видно, і після зміни країни (iti щоразу ставить свій відступ, наш — після нього).
+  function itiPad() {
+    var tel = field('phone'), box = tel && tel.parentNode, fc = box && $('.iti__flag-container,.iti__country-container', box);
+    if (fc && fc.offsetWidth) tel.style.paddingLeft = (fc.offsetWidth + 12) + 'px';
   }
   function phoneCountry() { return ITI ? ITI.getSelectedCountryData() : null; }
   function phoneDigits(v) {

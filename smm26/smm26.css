@@ -39,7 +39,7 @@ html[data-smm] [class*="smm_"],html[data-smm] [class*="smm_"] *{box-sizing:borde
 .smm_btn[aria-disabled="true"]{background:var(--smm-grey);color:var(--smm-ink-3);cursor:default}
 .smm_btn[aria-disabled="true"]::after{display:none}
 .smm_btn[aria-busy="true"]{opacity:.7;cursor:progress}
-html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz a:focus-visible,.smm_inp:focus-visible{outline:3px solid var(--smm-violet);outline-offset:2px}
+html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz a:focus-visible{outline:3px solid var(--smm-violet);outline-offset:2px}
 
 /* Шапка — біла напівпрозора «таблетка» */
 .smm_header{display:flex;align-items:center;justify-content:space-between;gap:12px;width:calc(100% - 32px);max-width:448px;height:56px;margin:16px auto 0;padding:0 8px 0 16px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(151,98,253,.05),0 4px 8px rgba(151,98,253,.05),inset 0 1px 2px #fff,inset 0 -1px 2px rgba(20,0,26,.1);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -327,7 +327,7 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
 .smm_label{font:700 12px/1.3 var(--smm-mono);color:var(--smm-ink-2);text-transform:uppercase;padding-left:4px;margin:0}
 .smm_inp{display:block;width:100%;min-width:0;height:56px;margin:0;border-radius:var(--smm-r);border:2px solid var(--smm-ink);padding:0 16px;font:700 17px/1.2 var(--smm-font);background:#fff;color:var(--smm-ink);outline:none;-webkit-appearance:none;appearance:none;box-shadow:none}
 .smm_inp::placeholder{color:var(--smm-ink-3);font-weight:600;opacity:.8}
-.smm_inp:focus{border-color:var(--smm-violet)}
+.smm_inp:focus{border-color:var(--smm-violet);box-shadow:0 0 0 4px rgba(151,98,253,.18)}   /* фокус — фіолетова рамка з м'яким ореолом; окремий outline з відступом давав подвійну рамку */
 .smm_inp.is-err{border-color:#d92d20}
 .smm_err{display:none;margin-top:10px;font:700 14px/1.4 var(--smm-font);color:#d92d20}
 .smm_err.is-on{display:block}
