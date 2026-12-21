@@ -161,14 +161,19 @@
       a.href = 'https://allright.com/legal/' + a.getAttribute('data-smm-legal') + '/' + lang + '.pdf';
     });
     $$('.smm_obj').forEach(function (c, i) { c.style.setProperty('--i', String(i)); });
-    // картинки «Що зазвичай зупиняє батьків»: поки у Webflow стоїть заглушка — 3D-ілюстрація з CDN (img/obj-<data-smm-obj>.webp, 960×600;
-    // згенеровано в Figma AI, файл «SMM26 — іконки», оригінали — art/obj/*_raw.png). Справжню картинку, поставлену у Webflow, не чіпаємо
-    if (BASE) $$('.smm_obj').forEach(function (c) {
-      var k = c.getAttribute('data-smm-obj'), im = $('.smm_obj-img', c), src = im && im.getAttribute('src') || '';
-      if (!k || !im || (src && !/placeholder|(^|\/)ph(\.svg)?$/.test(src))) return;
-      im.removeAttribute('srcset'); im.removeAttribute('sizes');
-      im.src = BASE + 'img/obj-' + k + '.webp';
-    });
+    // картинки з CDN, поки у Webflow стоїть заглушка; справжню картинку, поставлену у Webflow, не чіпаємо.
+    // «Що зазвичай зупиняє батьків» — img/obj-<data-smm-obj>.webp (16:10); «Інші теми» — img/topic-<data-smm-topic>.webp (630×750).
+    // Зібрано у Figma (робочий файл команди All Right, сторінка 2) зі справжніх банерів блогу й фото з Weave; оригінали — art/obj*, art/topics
+    function cdnImg(card, attr, imgSel, prefix) {
+      if (BASE) $$(card).forEach(function (c) {
+        var k = c.getAttribute(attr), im = $(imgSel, c), src = im && im.getAttribute('src') || '';
+        if (!k || !im || (src && !/placeholder|(^|\/)ph(\.svg)?$/.test(src))) return;
+        im.removeAttribute('srcset'); im.removeAttribute('sizes');
+        im.src = BASE + 'img/' + prefix + k + '.webp';
+      });
+    }
+    cdnImg('.smm_obj', 'data-smm-obj', '.smm_obj-img', 'obj-');
+    cdnImg('.smm_topic', 'data-smm-topic', '.smm_topic-img', 'topic-');
     // placeholder у Webflow — зарезервований атрибут (поле отримує «Example Text»): справжній текст лежить у data-smm-ph
     $$('[data-smm-ph]').forEach(function (el) { el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
     // Webflow обрізає пробіли на межах вбудованих елементів («Від237 ₴за урок») — повертаємо їх
