@@ -71,9 +71,10 @@ html[data-smm] img.smm_hero-pic{visibility:hidden}
 .smm_subj{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:18px;padding:14px 22px 14px 14px;border:1px solid #fff;border-radius:32px;background:var(--smm-card-grad);color:var(--smm-ink);text-decoration:none;box-shadow:var(--smm-card-shdw);transition:transform .35s var(--smm-ease),color .35s;-webkit-tap-highlight-color:transparent}
 .smm_subj::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--smm-violet);transform:translateY(102%);transition:transform .6s var(--smm-ease)}
 .smm_subj:active{transform:scale(.985)}
-.smm_subj-ic{flex:0 0 72px;height:72px;border-radius:17px;display:grid;place-items:center;font:900 25px/1 var(--smm-font);color:#fff;background:var(--smm-violet)}
-.smm_subj[data-smm-subj="de"] .smm_subj-ic{background:var(--smm-red)}
-.smm_subj[data-smm-subj="math"] .smm_subj-ic{background:var(--smm-green-d)}
+/* квадрат предмета: 3D-іконка (згенеровано в Figma AI, файл «SMM26 — іконки»; оригінали — art/*_raw.png) на кольорі предмета; код EN/DE/MA з Webflow лишається в розмітці, але не видно */
+.smm_subj-ic{flex:0 0 72px;height:72px;border-radius:17px;display:grid;place-items:center;font:900 0/1 var(--smm-font);color:transparent;background:var(--smm-violet) url(img/subj-en.webp) center/82% no-repeat}
+.smm_subj[data-smm-subj="de"] .smm_subj-ic{background-color:var(--smm-red);background-image:url(img/subj-de.webp)}
+.smm_subj[data-smm-subj="math"] .smm_subj-ic{background-color:var(--smm-green-d);background-image:url(img/subj-ma.webp)}
 .smm_subj-txt{flex:1;min-width:0}
 .smm_subj-name{font:800 21px/1.2 var(--smm-font)}
 .smm_subj-age{margin-top:4px;font:600 15px/1.3 var(--smm-font);color:#6b6b6b;transition:color .35s}
