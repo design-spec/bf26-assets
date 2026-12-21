@@ -85,7 +85,8 @@ html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz
 /* «Що зазвичай зупиняє батьків» — картки, що накладаються під час прокрутки (масштаб ставить smm26.js) */
 .smm_objs{padding-bottom:8px;border-image:linear-gradient(180deg,rgba(249,248,251,0) 0,rgba(249,248,251,0) 82%,#f9f8fb 100%) fill 0//0 100vmax}
 .smm_obj-h{margin:0;font:900 30px/1.14 var(--smm-font);letter-spacing:-.02em;text-wrap:balance}
-.smm_obj-pill{display:inline-block;margin:6px 0 24px;padding:0 .18em 2px;background:var(--smm-violet);color:#fff;font:900 24px/1.2 var(--smm-font);letter-spacing:-.02em}
+.smm_obj-pill{display:inline-block;margin:6px 0 24px;padding:2px 10px 4px;border-radius:10px;background:var(--smm-violet);color:#fff;font:900 24px/1.2 var(--smm-font);letter-spacing:-.02em;rotate:-1.5deg}   /* плашка заокруглена, як «дитина» / «чекає» (той самий пропорційний радіус), і трохи повернута ліворуч; rotate окремою властивістю — анімація появи (transform) її не перебиває */
+@supports (corner-shape:squircle){.smm_obj-pill{border-radius:16px;corner-shape:squircle}}
 .smm_obj-list{display:flex;flex-direction:column;gap:16px}
 .smm_obj-list::after{content:"";flex:0 0 48px}   /* утримання зібраного стосу (48 + gap 16 px прокрутки), як holdDistance у ScrollStack */
 .smm_obj{position:sticky;top:calc(14px + var(--i,0) * 12px);border:1px solid #fff;border-radius:40px;background:var(--smm-card-grad);padding:16px 16px 24px;overflow:hidden;transform-origin:50% 0;box-shadow:0 -6px 14px -10px rgba(20,0,26,.16),var(--smm-card-shdw);will-change:transform}
