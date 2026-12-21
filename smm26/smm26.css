@@ -243,8 +243,8 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
 .smm_age-wide{grid-column:1/-1;height:60px;flex-direction:row;gap:8px}
 .smm_age.is-sel{background:var(--smm-violet);color:#fff}
 .smm_age.is-sel .smm_age-u{color:rgba(255,255,255,.85)}
-/* «Я дитина» — спокійна світло-фіолетова кнопка без підпису (підпис «Пройти свій квіз» прихований), щоб не відволікала від вибору віку */
-.smm_kid{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 18px;border-radius:999px;background:#f1eafe;color:var(--smm-violet);cursor:pointer;font:800 16px/1.3 var(--smm-font);user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .25s,transform .1s}
+/* «Я дитина» — спокійна світло-фіолетова кнопка без підпису; форма (висота 60, радіус 12) як у «13+ років» (підпис «Пройти свій квіз» прихований), щоб не відволікала від вибору віку */
+.smm_kid{margin-top:18px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:8px 18px;border-radius:var(--smm-r);background:#f1eafe;color:var(--smm-violet);cursor:pointer;font:800 16px/1.3 var(--smm-font);user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .25s,transform .1s}
 .smm_kid:active{transform:scale(.98)}
 @media (hover:hover){.smm_kid:hover{background:var(--smm-violet-pale)}}
 .smm_kid-ic{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:19px;line-height:1}
