@@ -152,6 +152,8 @@
   // (те саме справжнє фото з прапором ФРН / косинцем і книгою DEUTSCH / АЛГЕБРА), для 4–6 і 7–9 — спільні з англійською.
   // Англійська й німецька ділять одні елементи, тож src міняємо при відкритті квізу; тоді ж вантажимо 4 фото предмета наперед.
   // Справжню картинку, поставлену у Webflow замість заглушки, не чіпаємо.
+  // картинки прихованих кроків квізу мають loading=lazy і не вантажаться до показу — вантажимо наперед, коли крок уже близько
+  function warmImgs(sel) { $$(sel).forEach(function (im) { im.loading = 'eager'; }); }
   var AGE_OWN = { de: ['10-12', '13'], math: ['10-12', '13'] };
   function setAgeImg(cur, warm) {
     if (BASE) $$('.smm_ageinfo').forEach(function (c) {
@@ -194,6 +196,8 @@
     }
     cdnImg('.smm_obj', 'data-smm-obj', '.smm_obj-img', 'obj-');
     cdnImg('.smm_topic', 'data-smm-topic', '.smm_topic-img', 'topic-');
+    // квіз для дитини К1–К4: img/kid1…kid4.webp (960×960; Figma AI + фірмові рендери Чарлі, art/kid)
+    cdnImg('.smm_scr[data-smm-step^="kid"]', 'data-smm-step', '.smm_kidmedia .smm_scr-img', '');
     setAgeImg(root.getAttribute('data-smm-cur') || 'en');
     // placeholder у Webflow — зарезервований атрибут (поле отримує «Example Text»): справжній текст лежить у data-smm-ph
     $$('[data-smm-ph]').forEach(function (el) { el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
@@ -243,6 +247,7 @@
     S.subj = subj; S.place = place || ''; S.hist = []; S.sending = false;
     root.setAttribute('data-smm-cur', subj);
     setAgeImg(subj, true);
+    warmImgs('[data-smm-step="kid1"] .smm_kidmedia .smm_scr-img'); // «Я дитина» — на першому кроці квізу
     root.setAttribute('data-smm-open', '');
     pushGuard();
     track('smm_quiz_start', { subject: subj, place: S.place });
@@ -376,6 +381,7 @@
     if (t.closest('[data-smm-act="kid"]')) {
       S.a.who_user_is = 'child';
       track('smm_kid_start', { subject: S.subj });
+      warmImgs('.smm_kidmedia .smm_scr-img');
       go('kid1'); return;
     }
     var opt = t.closest('[data-smm-val]');
