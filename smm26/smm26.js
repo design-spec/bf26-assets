@@ -198,6 +198,8 @@
     cdnImg('.smm_topic', 'data-smm-topic', '.smm_topic-img', 'topic-');
     // квіз для дитини К1–К4: img/kid1…kid4.webp (960×960; Figma AI + фірмові рендери Чарлі, art/kid)
     cdnImg('.smm_scr[data-smm-step^="kid"]', 'data-smm-step', '.smm_kidmedia .smm_scr-img', '');
+    // анкета: Чарлі над аркушем — img/charlie.webp (фірмовий рендер, той самий, що статичний кадр першого екрана)
+    cdnImg('.smm_prof-hero', 'data-smm-img', '.smm_prof-cha', '');
     setAgeImg(root.getAttribute('data-smm-cur') || 'en');
     // placeholder у Webflow — зарезервований атрибут (поле отримує «Example Text»): справжній текст лежить у data-smm-ph
     $$('[data-smm-ph]').forEach(function (el) { el.setAttribute('placeholder', el.getAttribute('data-smm-ph')); });
@@ -248,6 +250,7 @@
     root.setAttribute('data-smm-cur', subj);
     setAgeImg(subj, true);
     warmImgs('[data-smm-step="kid1"] .smm_kidmedia .smm_scr-img'); // «Я дитина» — на першому кроці квізу
+    warmImgs('.smm_prof-cha');                                       // Чарлі на анкеті
     root.setAttribute('data-smm-open', '');
     pushGuard();
     track('smm_quiz_start', { subject: subj, place: S.place });
@@ -333,6 +336,20 @@
   function labelOf(el) { return el ? txt(el.classList.contains('smm_chip') ? el.lastElementChild : el) : ''; }
   function ageGroup(n) { n = +n; return n <= 6 ? '4-6' : n <= 9 ? '7-9' : n <= 12 ? '10-12' : '13'; }
 
+  // v1.1.38: іконки рядків анкети — 3D-емоджі вибраної відповіді, ті самі, що у варіантах квізу (smm26.css, .smm_opt[data-smm-val]);
+  // вік — торт, інтереси — емоджі першого вибраного захоплення (img/em/hob-<val>.webp, Microsoft Fluent 3D, MIT)
+  var OPT_EM = { none: 'seedling', school: 'school', apps: 'mobile', tutor: 'teacher', confident: 'microphone', clubs: 'abacus', gaps: 'puzzle', speaking: 'smirk',
+    exams: 'grad', travel: 'luggage', second_lang: 'book', moving: 'globe', family: 'wave', general: 'bulb', grades: 'chart', logic: 'brain', tests: 'writing',
+    olympiad: 'medal', open: 'star', observer: 'eyes', shy: 'shy', mood: 'sun' };
+  var HOB_EM = ['minecraft', 'roblox', 'animals', 'travel', 'cartoons', 'toys', 'constructors', 'drawing', 'sport', 'music'];
+  function profEm(f) {
+    if (f === 'age') return 'cake';
+    if (f === 'child_hobby') { var h = (S.sel.child_hobby || [])[0]; return HOB_EM.indexOf(h) > -1 ? 'hob-' + h : 'star'; }
+    var v = S.sel[f];
+    if (f === 'goals' && v === 'school') return 'book';
+    return OPT_EM[v] || '';
+  }
+
   function renderStep(step) {
     var el = scr(step);
     // позначки вибраного
@@ -351,8 +368,20 @@
       var age = $('[data-smm-age="' + S.a.child_age + '"]', quiz);
       var sum = { age: age ? (txt($('.smm_age-n', age)) + ' ' + txt($('.smm_age-u', age))).trim() : '',
         goals: S.a.goals || '', is_studied_before: S.a.is_studied_before || '', child_hobby: S.a.child_hobby.join(', '), temperament: S.a.temperament || '' };
-      $$('[data-smm-sum]', el).forEach(function (r) { r.textContent = sum[r.getAttribute('data-smm-sum')] || '—'; });
+      $$('[data-smm-sum]', el).forEach(function (r) {
+        var f = r.getAttribute('data-smm-sum'), ic = $('.smm_prow-ic', r.closest('.smm_prow')), em = profEm(f);
+        r.textContent = sum[f] || '—';
+        if (ic && em && BASE) { ic.style.backgroundImage = 'url(' + BASE + 'img/em/' + em + '.webp)'; ic.setAttribute('data-smm-em', em); }
+      });
+      // інтереси — чипами
+      var hv = $('[data-smm-sum="child_hobby"]', el);
+      if (hv && S.a.child_hobby.length) {
+        hv.textContent = '';
+        S.a.child_hobby.forEach(function (t) { var c = doc.createElement('span'); c.className = 'smm_prow-chip'; c.textContent = t; hv.appendChild(c); });
+      }
     }
+    // перед анкетою підвантажуємо її емоджі (крок «характер» — останній перед нею; емоджі характеру вже в .smm_q-top::after)
+    if (step === 'temper' && BASE) ['age', 'goals', 'is_studied_before', 'child_hobby'].forEach(function (f) { var em = profEm(f); if (em) new Image().src = BASE + 'img/em/' + em + '.webp'; });
     if (step === 'phone') itiPad();
     if (['name', 'hobby', 'phone', 'email'].indexOf(step) > -1) syncCta(step);
   }
