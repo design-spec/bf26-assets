@@ -253,10 +253,12 @@
   /* квіз закрили посеред проходження (фон, «Назад», логотип) — наступне відкриття того самого предмета продовжує з того ж кроку
      з тією ж історією «Назад» і відповідями (v1.1.45). Інший предмет або завершений квіз дитини — з початку. */
   var parked = null;
+  // на картці предмета першого екрана — бейдж «Продовжити», поки квіз цього предмета відкладено (CSS за html[data-smm-parked], v1.1.46)
+  function park(p) { parked = p; if (p) root.setAttribute('data-smm-parked', p.subj); else root.removeAttribute('data-smm-parked'); }
   function openQuiz(subj, place) {
     if (!quiz || SUBJECTS.indexOf(subj) < 0) return;
-    if (S.subj !== subj) { resetAnswers(); parked = null; }
-    var resume = parked && parked.subj === subj ? parked : null; parked = null;
+    if (S.subj !== subj) { resetAnswers(); park(null); }
+    var resume = parked && parked.subj === subj ? parked : null; park(null);
     S.subj = subj; S.place = place || ''; S.hist = resume ? resume.hist : []; S.sending = false;
     root.setAttribute('data-smm-cur', subj);
     setAgeImg(subj, true);
@@ -271,7 +273,7 @@
   }
 
   function closeQuiz(fromPop, finished) {
-    parked = !finished && S.step && S.step !== 'sending' && S.step !== order()[0] ? { subj: S.subj, step: S.step, hist: S.hist.slice() } : null;
+    park(!finished && S.step && S.step !== 'sending' && S.step !== order()[0] ? { subj: S.subj, step: S.step, hist: S.hist.slice() } : null);
     root.removeAttribute('data-smm-open');
     root.removeAttribute('data-smm-at');
     S.step = null; S.hist = [];
@@ -1133,6 +1135,10 @@
     initCharlie();
     initCopyBtn();
     setTab('en', false);
+    $$('.smm_hero .smm_subj[data-smm-subj]').forEach(function (a) {   // бейдж «Продовжити» (прихований, поки квіз не відкладено)
+      if ($('.smm_subj-cont', a)) return;
+      var b = doc.createElement('span'); b.className = 'smm_subj-cont'; b.textContent = T.resumeBadge || 'Продовжити'; a.appendChild(b);
+    });
     if (quiz && form) {
       form.setAttribute('novalidate', '');
       form.setAttribute('data-name', form.getAttribute('data-name') || 'smm26-quiz');
