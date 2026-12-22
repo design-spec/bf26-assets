@@ -259,6 +259,7 @@
     warmImgs('[data-smm-step="kid1"] .smm_kidmedia .smm_scr-img'); // «Я дитина» — на першому кроці квізу
     warmImgs('.smm_prof-cha');                                       // Чарлі на анкеті
     root.setAttribute('data-smm-open', '');
+    $$('video').forEach(function (v) { if (!v.closest('[data-smm-quiz]')) try { v.pause(); } catch (e) {} });   // ролик за квізом не грає далі
     pushGuard();
     track('smm_quiz_start', { subject: subj, place: S.place });
     go(order()[0], false);
