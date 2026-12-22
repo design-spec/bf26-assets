@@ -250,10 +250,14 @@
     if (S.hist.length) { back(true); pushGuard(); } else closeQuiz(true);
   });
 
+  /* квіз закрили посеред проходження (фон, «Назад», логотип) — наступне відкриття того самого предмета продовжує з того ж кроку
+     з тією ж історією «Назад» і відповідями (v1.1.45). Інший предмет або завершений квіз дитини — з початку. */
+  var parked = null;
   function openQuiz(subj, place) {
     if (!quiz || SUBJECTS.indexOf(subj) < 0) return;
-    if (S.subj !== subj) resetAnswers();
-    S.subj = subj; S.place = place || ''; S.hist = []; S.sending = false;
+    if (S.subj !== subj) { resetAnswers(); parked = null; }
+    var resume = parked && parked.subj === subj ? parked : null; parked = null;
+    S.subj = subj; S.place = place || ''; S.hist = resume ? resume.hist : []; S.sending = false;
     root.setAttribute('data-smm-cur', subj);
     setAgeImg(subj, true);
     warmImgs('[data-smm-step="kid1"] .smm_kidmedia .smm_scr-img'); // «Я дитина» — на першому кроці квізу
@@ -261,11 +265,13 @@
     root.setAttribute('data-smm-open', '');
     $$('video').forEach(function (v) { if (!v.closest('[data-smm-quiz]')) try { v.pause(); } catch (e) {} });   // ролик за квізом не грає далі
     pushGuard();
+    if (resume) { go(resume.step, false); return; }   // smm_quiz_start не дублюємо: повторний показ кроку — лише smm_quiz_step_view
     track('smm_quiz_start', { subject: subj, place: S.place });
     go(order()[0], false);
   }
 
-  function closeQuiz(fromPop) {
+  function closeQuiz(fromPop, finished) {
+    parked = !finished && S.step && S.step !== 'sending' && S.step !== order()[0] ? { subj: S.subj, step: S.step, hist: S.hist.slice() } : null;
     root.removeAttribute('data-smm-open');
     root.removeAttribute('data-smm-at');
     S.step = null; S.hist = [];
@@ -303,7 +309,7 @@
     if (KID_STEPS.indexOf(step) > -1) {
       var k = KID_STEPS.indexOf(step);
       if (k < KID_STEPS.length - 1) go(KID_STEPS[k + 1]);
-      else { track('smm_kid_done', { subject: S.subj }); closeQuiz(); setTimeout(function () { window.scrollTo({ top: 0, behavior: 'auto' }); }, 0); }
+      else { track('smm_kid_done', { subject: S.subj }); closeQuiz(false, true); setTimeout(function () { window.scrollTo({ top: 0, behavior: 'auto' }); }, 0); }
       return;
     }
     if (!validate(step, true)) return;
@@ -713,6 +719,7 @@
   function onPageClick(e) {
     var t = e.target;
     if (quiz && quiz.contains(t)) return;
+    if (t === doc.body && isOpen()) { if (!S.sending && S.step !== 'sending') closeQuiz(); return; }   // клік по затемненому фону навколо квізу (body::after)
     var subjEl = t.closest('[data-smm-subj]');
     if (subjEl) { e.preventDefault(); startSubject(subjEl.getAttribute('data-smm-subj'), subjEl.getAttribute('data-smm-place') || ''); return; }
     var act = t.closest('[data-smm-act]'), obj = t.closest('[data-smm-obj]'), objKey = obj ? obj.getAttribute('data-smm-obj') : '';
