@@ -469,14 +469,14 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
   .smm_sec{padding-top:72px}
   .smm_obj-h,.smm_h2{font-size:40px}
   .smm_obj-pill{font-size:30px;margin-bottom:32px}
-  /* «Що зупиняє» — сітка по 2 (з 1100px по 3), неповний ряд по центру; у ряду картки однакової висоти, кнопки внизу */
-  .smm_obj-list{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:20px}
-  .smm_obj{flex:0 0 calc((100% - 20px) / 2)}
-  .smm_obj-list::after{content:none}
-  .smm_obj{position:relative;top:auto;display:flex;flex-direction:column;margin:0!important;transform:none!important}
-  .smm_obj>*{filter:none}
-  .smm_obj-body{flex:1}
-  .smm_obj-btns{margin-top:auto;padding-top:4px}
+  /* «Що зупиняє» — як «Що входить у навчання» на /self-new-year: той самий стос, що й на мобільному (initStack у smm26.js), але картки
+     горизонтальні — фото ліворуч, текст праворуч по центру; липнуть нижче від верху екрана, між картками більше прокрутки. Оформлення карток — SMM. */
+  .smm_obj-list{gap:8vh}
+  .smm_obj{top:calc(10vh + var(--i,0) * 20px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:300px;padding:16px}
+  .smm_obj-img{height:100%;min-height:268px;aspect-ratio:auto}
+  .smm_obj-body{padding:12px 8px 12px 24px;gap:12px}
+  .smm_obj-title{font-size:26px}
+  .smm_obj-text{font-size:16px}
   .smm_objs{padding-bottom:56px}
   /* «Інші теми» — чотири в ряд, без прокрутки */
   .smm_topics-sec{padding-top:64px;padding-bottom:64px}
@@ -525,8 +525,11 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
   .smm_sec{padding-top:88px}
   .smm_obj-h,.smm_h2,.smm_prices .smm_h2{font-size:48px}
   .smm_obj-pill{font-size:34px}
-  .smm_obj-list{gap:24px}
-  .smm_obj{flex-basis:calc((100% - 48px) / 3)}
+  .smm_obj{min-height:380px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .smm_obj-img{min-height:348px}
+  .smm_obj-body{padding:24px 40px 24px 44px;gap:14px}
+  .smm_obj-title{font-size:34px}
+  .smm_obj-text{font-size:18px}
   .smm_topic{height:300px}
   .smm_topic-title{font-size:15px}
   .smm_vs{grid-template-columns:repeat(4,240px);justify-content:center;gap:24px}
