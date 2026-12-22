@@ -32,6 +32,9 @@
     { f: 'lessons_frequency', t: 'radio' }, { f: 'study_period', t: 'radio' }, { f: 'start_timing', t: 'radio' },
     { f: 'child_hobby', t: 'multi' }, { t: 'contact' }];
   var LAST = STEPS.length - 1;
+  // назва кроку за стандартом аналітики («Назви кроків воронок», 22.12.2026) — параметр step_name у ny_quiz_step_view і ny_quiz_answer
+  var STEP_NAMES = [null, 'age-range', 'who-user-is', 'activities', 'plan-lesson', 'study-period', 'start-timing', 'child-hobby', 'user-info-phone'];
+  function stepOf(f) { for (var i = 1; i <= LAST; i++) if (STEPS[i].f === f) return i; return 0; }
   var K = { quiz: 'ny26:quiz', attr: 'ny26:attr' };
   // тема сторінки: christmas (різдвяні сторінки) або winter (Ізраїль: he і /ru/self-winter); ставить head до першого кадру
   var THEME = document.documentElement.getAttribute('data-ny-theme') === 'winter' ? 'winter' : 'christmas';
@@ -498,7 +501,7 @@
     S.step = step; save();
     ui.errors = {}; ui.sendErr = '';
     renderAll();
-    if (step >= 2) track('ny_quiz_step_view', { step: step, place: place });
+    if (step >= 2) track('ny_quiz_step_view', { step: step, step_name: STEP_NAMES[step], place: place });
     if (step === LAST) track('ny_quiz_result_view', { lead_temp: leadTemp(), place: place });
     focusStep(card, true);
   }
@@ -547,7 +550,8 @@
         S.started = true; if (!S.event_id) S.event_id = uuid();
         track('ny_quiz_start', { child_age: S.child_age, place: place });
       }
-      track('ny_quiz_answer', { step: n, value: t.value, place: place });
+      var an = stepOf(f) || n;   // крок поля, на яке відповіли (не S.step: якщо видно кілька кроків, номер був би чужий)
+      track('ny_quiz_answer', { step: an, step_name: STEP_NAMES[an], value: t.value, place: place });
       if (f === 'child_age' && abHandoff(t.value, place)) return;   // A/B: варіант B іде на квіз кору, стан не зберігаємо
       save();
       if (f === 'who_user_is' && t.value === 'child') { renderAll(); return; }   // показуємо підказку, далі — кнопкою
@@ -582,7 +586,7 @@
       if (st.t === 'multi') { ui.errors[st.f] = st.f === 'activities' ? T.errActivities : T.errHobby; renderAll(); }
       return;
     }
-    if (st.t === 'multi') track('ny_quiz_answer', { step: n, value: S[st.f].join(','), place: place });   // GA4 не приймає масиви
+    if (st.t === 'multi') track('ny_quiz_answer', { step: n, step_name: STEP_NAMES[n], value: S[st.f].join(','), place: place });   // GA4 не приймає масиви
     go(n + 1, card);
   }
 
@@ -1675,6 +1679,9 @@
   /* ---------------------------------------------------------------- start */
 
   function start() {
+    // запобіжник у head знімає bf-js через 3 с, якщо window.NY26 ще немає; NY26 з'являється лише тут, після DOMContentLoaded,
+    // а той чекає defer-скрипти site head. Без цього рядка квіз лишався з усіма 8 кроками одразу (події з номером чужого кроку).
+    root.classList.add('bf-js');
     syncDeadline();
     fillStatic();
     initNav();
