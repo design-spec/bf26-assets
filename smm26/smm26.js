@@ -285,6 +285,7 @@
     renderStep(step);
     if (kid > -1) track('smm_kid_step_view', { subject: S.subj, step: kid + 1 });
     else if (i > -1) track('smm_quiz_step_view', merge({ subject: S.subj }, stepInfo(step)));
+    if (step === 'profile') track('smm_quiz_result_view', merge({ subject: S.subj }, stepInfo(step)));   // екран «Ваша анкета»
     var inp = $('.smm_inp', scr(step));
     if (inp && (window.innerWidth > 600 || inp.value === '')) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 320);
   }
@@ -306,6 +307,11 @@
     }
     if (!validate(step, true)) return;
     if (step === 'name') S.a.child_name = (field('child_name') || {}).value.trim();
+    var ms = $('[data-smm-multi]', scr(step)) || (scr(step).hasAttribute('data-smm-multi') ? scr(step) : null);
+    if (ms) {   // мультивибір (child-hobby): відповідь шлемо на «Далі» — коди в порядку варіантів через кому
+      var picked = S.sel[ms.getAttribute('data-smm-field')] || [];
+      track('smm_quiz_answer', merge({ subject: S.subj }, stepInfo(step), { value: $$('[data-smm-val]', ms).map(function (o) { return o.getAttribute('data-smm-val'); }).filter(function (v) { return picked.indexOf(v) > -1; }).join(',') }));
+    }
     if (step === lastStep()) { submit(); return; }
     var o = order(), i = o.indexOf(step);
     if (i > -1 && i < o.length - 1) go(o[i + 1]);
