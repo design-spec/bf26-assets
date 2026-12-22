@@ -20,6 +20,13 @@
   var ATTR_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_market', 'gclid', 'fbclid', 'ttclid'];
   var SUBJECTS = ['en', 'de', 'math'];
   var KID_STEPS = ['kid1', 'kid2', 'kid3', 'kid4'];
+  // назви кроків у подіях — за стандартом аналітики («Назви кроків воронок», 22.12.2026); id екранів у розмітці не змінюються
+  var STEP_NAMES = { age: 'age-range', ageinfo: 'age-range-info', studied: { en: 'child-know-english', de: 'studied-before', math: 'studied-before' },
+    goals: 'main-thing', name: 'child-name', hobby: 'child-hobby', temper: 'temperament-child', profile: 'summary',
+    phone: 'user-info-phone', email: 'user-info-email' };
+  function stepName(id) { var n = STEP_NAMES[id]; return n && typeof n === 'object' ? n[S.subj] || n.en : n || id; }
+  // крок у подіях: step — номер у порядку предмета (1 …), step_name — назва за стандартом
+  function stepInfo(id) { var i = order().indexOf(id); return { step: i > -1 ? i + 1 : null, step_name: stepName(id) }; }
   var K = { attr: 'smm26:attr', lead: 'smm26:lead' };
   var QUIZ_VERSION = CFG.quizVersion || 'smm26_v1';
   var PLANS_API = 'https://allright.com/api/v1/payment-plans';
@@ -32,7 +39,7 @@
   function $(s, r) { return (r || doc).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || doc).querySelectorAll(s)); }
   function log() { if (DEBUG) console.log.apply(console, ['[smm26]'].concat([].slice.call(arguments))); }
-  function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+  function merge() { var o = {}, k, i, x; for (i = 0; i < arguments.length; i++) { x = arguments[i]; for (k in x) o[k] = x[k]; } return o; }
   function txt(el) { return el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -277,7 +284,7 @@
     var main = $('.smm_scr-main', scr(step)); if (main) main.scrollTop = 0;
     renderStep(step);
     if (kid > -1) track('smm_kid_step_view', { subject: S.subj, step: kid + 1 });
-    else if (i > -1) track('smm_quiz_step_view', { subject: S.subj, step: step, n: i + 1 });
+    else if (i > -1) track('smm_quiz_step_view', merge({ subject: S.subj }, stepInfo(step)));
     var inp = $('.smm_inp', scr(step));
     if (inp && (window.innerWidth > 600 || inp.value === '')) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 320);
   }
@@ -285,7 +292,7 @@
   function back(fromPop) {
     if (S.sending) return;
     if (!S.hist.length) { closeQuiz(fromPop); return; }
-    track('smm_quiz_back', { subject: S.subj, step: S.step });
+    track('smm_quiz_back', merge({ subject: S.subj }, stepInfo(S.step)));
     S.goBack = true; go(S.hist.pop(), false);
   }
 
@@ -404,7 +411,7 @@
       S.a.child_age = ageEl.getAttribute('data-smm-age'); S.a.who_user_is = 'parent';
       root.setAttribute('data-smm-agegroup', ageGroup(S.a.child_age));
       renderStep(S.step);
-      track('smm_quiz_answer', { subject: S.subj, step: 'age', value: S.a.child_age });
+      track('smm_quiz_answer', merge({ subject: S.subj }, stepInfo('age'), { value: S.a.child_age }));
       autoNext(); return;
     }
     if (t.closest('[data-smm-act="kid"]')) {
@@ -426,7 +433,7 @@
       }
       S.sel[f] = v; S.a[f] = labelOf(opt);
       renderStep(S.step);
-      track('smm_quiz_answer', { subject: S.subj, step: S.step, value: v });
+      track('smm_quiz_answer', merge({ subject: S.subj }, stepInfo(S.step), { value: v }));
       autoNext(); return;
     }
     var nx = t.closest('[data-smm-next]');
