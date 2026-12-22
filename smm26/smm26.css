@@ -448,3 +448,91 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
   }
 }
 @media (prefers-reduced-motion:reduce){.smm_obj,.smm_vcard,.smm_q-bar,.smm_btn,.smm_subj{transition:none!important;transform:none!important}.smm_cp *,.smm_cp::after{transition:none!important}.smm_spinner{animation-duration:2.5s}}
+
+/* ============================== Планшет і десктоп (v1.1.42) ==============================
+   Мобільна версія (до 767px) не змінюється. Від 768px — ширша колонка й сітки замість стосів і каруселей:
+   предмети трьома картками, «Що зупиняє» 2×2 без накладання (стос і масштаб зі smm26.js вимикаються через !important),
+   «Інші теми» й відео — рядом, ціни — три картки (з 1100px), підвал — колонками. Квіз — картка по центру екрана. */
+@media (min-width:768px){
+  :root{--smm-col:760px;--smm-pad:32px}
+  .smm_header{max-width:calc(var(--smm-col) - 32px);height:64px;margin-top:20px;padding:0 10px 0 22px}
+  .smm_logo{width:140px;height:26px}
+  .smm_quiz{width:520px}   /* ширина квізу не залежить від колонки сторінки */
+  .smm_hero{padding-top:40px;padding-left:var(--smm-pad);padding-right:var(--smm-pad)}
+  .smm_hero-top{min-height:250px;padding-bottom:28px}
+  .smm_h1{font-size:56px}
+  .smm_hero-pic,.smm_hero-pic.smm_cha{right:24px;top:30px;width:250px}
+  .smm_subjects{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0}
+  .smm_subj{flex-direction:column;align-items:flex-start;gap:14px;padding:18px 18px 20px}
+  .smm_subj-go{position:absolute;top:22px;right:22px}
+  .smm_subj-ic{flex:none;width:72px}
+  .smm_sec{padding-top:72px}
+  .smm_obj-h,.smm_h2{font-size:40px}
+  .smm_obj-pill{font-size:30px;margin-bottom:32px}
+  /* «Що зупиняє» — сітка по 2 (з 1100px по 3), неповний ряд по центру; у ряду картки однакової висоти, кнопки внизу */
+  .smm_obj-list{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:20px}
+  .smm_obj{flex:0 0 calc((100% - 20px) / 2)}
+  .smm_obj-list::after{content:none}
+  .smm_obj{position:relative;top:auto;display:flex;flex-direction:column;margin:0!important;transform:none!important}
+  .smm_obj>*{filter:none}
+  .smm_obj-body{flex:1}
+  .smm_obj-btns{margin-top:auto;padding-top:4px}
+  .smm_objs{padding-bottom:56px}
+  /* «Інші теми» — чотири в ряд, без прокрутки */
+  .smm_topics-sec{padding-top:64px;padding-bottom:64px}
+  .smm_topics{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible;margin:0;padding:6px 0 0}
+  .smm_topic{height:260px}
+  /* відео — чотири в ряд без масштабу активної */
+  .smm_videos-sec{padding-top:64px;padding-bottom:100px}
+  .smm_vs{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;overflow:visible;margin:0;padding:8px 0 0}
+  .smm_vitem{min-width:0}
+  .smm_vcard{transform:none!important}
+  /* ціни */
+  .smm_prices{padding-top:64px;padding-bottom:88px}
+  .smm_prices .smm_h2{font-size:40px;margin-bottom:24px;text-align:center}
+  .smm_ptabs{max-width:480px;margin:0 auto 24px}
+  .smm_promo,.smm_plans{max-width:560px;margin-left:auto;margin-right:auto}
+  .smm_perks{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;margin:28px auto}
+  .smm_prices>.smm_btn{max-width:400px;margin:0 auto}
+  /* підвал — лого й копірайт ліворуч, посилання двома колонками, контакти праворуч */
+  .smm_footer{display:grid;grid-template-columns:1fr 1.4fr 1fr;column-gap:32px;row-gap:20px;padding:48px var(--smm-pad) calc(40px + env(safe-area-inset-bottom,0px))}
+  .smm_footer>*{max-width:none;margin:0}
+  .smm_footer>.smm_logo{grid-column:1;grid-row:1;align-self:start}
+  .smm_footer>.smm_fcopy{grid-column:1;grid-row:2;align-self:end}
+  .smm_flinks{grid-column:2;grid-row:1/span 2;display:grid;grid-template-columns:1fr;column-gap:24px;align-content:start}
+  .smm_flink{padding:6px 0}
+  .smm_fblock{grid-column:3}
+  .smm_footer{max-width:none;padding-left:max(var(--smm-pad),calc(50% - var(--smm-col) / 2 + var(--smm-pad)));padding-right:max(var(--smm-pad),calc(50% - var(--smm-col) / 2 + var(--smm-pad)))}
+}
+/* квіз — картка по центру з відступами від країв екрана (на низьких екранах, як телефон у ландшафті, лишається на всю висоту) */
+@media (min-width:768px) and (min-height:640px){
+  .smm_quiz{top:50%;bottom:auto;left:50%;right:auto;width:520px;height:min(860px,calc(100dvh - 48px));transform:translate(-50%,-50%);border-radius:32px;box-shadow:0 0 0 100vmax rgba(12,12,12,.5),0 30px 80px -20px rgba(12,12,12,.5)}
+  .smm_q-top{padding-top:16px}
+}
+@media (min-width:1100px){
+  :root{--smm-col:1180px;--smm-pad:40px}
+  .smm_header{max-width:calc(var(--smm-col) - 2 * var(--smm-pad) + 16px)}
+  /* перший екран — заголовок із Чарлі ліворуч, предмети праворуч */
+  .smm_hero{display:grid;grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;min-height:min(600px,calc(100vh - 84px));padding-top:24px;padding-bottom:24px}
+  .smm_hero-top{min-height:0;padding:0 0 20px}
+  .smm_h1{font-size:72px}
+  .smm_hero-pic,.smm_hero-pic.smm_cha{right:auto;left:350px;top:96px;width:210px}
+  .smm_subjects{grid-template-columns:1fr;gap:16px}
+  .smm_subj{flex-direction:row;align-items:center;gap:20px;padding:18px 26px 18px 18px}
+  .smm_subj-ic{width:84px;height:84px}
+  .smm_subj-name{font-size:24px}
+  .smm_subj-go{position:static}
+  .smm_sec{padding-top:88px}
+  .smm_obj-h,.smm_h2,.smm_prices .smm_h2{font-size:48px}
+  .smm_obj-pill{font-size:34px}
+  .smm_obj-list{gap:24px}
+  .smm_obj{flex-basis:calc((100% - 48px) / 3)}
+  .smm_topic{height:300px}
+  .smm_topic-title{font-size:15px}
+  .smm_vs{grid-template-columns:repeat(4,240px);justify-content:center;gap:24px}
+  .smm_plans{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:none;align-items:stretch}
+  .smm_plan{display:flex;flex-direction:column;padding:24px 22px 14px}
+  .smm_plan-feats{flex:1}
+  .smm_promo{max-width:none}
+  .smm_flinks{grid-template-columns:1fr 1fr}
+}
