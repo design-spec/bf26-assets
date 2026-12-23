@@ -267,7 +267,7 @@
     root.setAttribute('data-smm-open', '');
     $$('video').forEach(function (v) { if (!v.closest('[data-smm-quiz]')) try { v.pause(); } catch (e) {} });   // ролик за квізом не грає далі
     pushGuard();
-    try { quiz.setAttribute('tabindex', '-1'); quiz.focus({ preventScroll: true }); } catch (e) {}   // фокус у діалог без прокрутки сторінки
+    try { quiz.setAttribute('tabindex', '-1'); quiz.focus({ preventScroll: true }); } catch (e) {}   kbPageY = window.pageYOffset;   // фокус у діалог без прокрутки сторінки
     if (resume) { go(resume.step, false); return; }   // smm_quiz_start не дублюємо: повторний показ кроку — лише smm_quiz_step_view
     track('smm_quiz_start', { subject: subj, place: S.place });
     go(order()[0], false);
@@ -275,6 +275,7 @@
 
   function closeQuiz(fromPop, finished) {
     park(!finished && S.step && S.step !== 'sending' && S.step !== order()[0] ? { subj: S.subj, step: S.step, hist: S.hist.slice() } : null);
+    blurField(); kbSync();
     root.removeAttribute('data-smm-open');
     root.removeAttribute('data-smm-at');
     S.step = null; S.hist = [];
@@ -284,6 +285,8 @@
   function go(step, push) {
     if (!scr(step)) { console.warn('[smm26] no screen', step); return; }
     if (push !== false && S.step) S.hist.push(S.step);
+    blurField();   // поле попереднього кроку ховається: інакше iOS лишає клавіатуру відкритою
+    S.shownAt = Date.now();
     root.setAttribute('data-smm-dir', S.goBack ? 'b' : 'f'); S.goBack = false;   // напрям переходу для анімації екранів (CSS)
     S.step = step;
     $$('.smm_scr', quiz).forEach(function (el) { el.classList.toggle('is-on', el.getAttribute('data-smm-step') === step); });
@@ -297,7 +300,54 @@
     else if (i > -1) track('smm_quiz_step_view', merge({ subject: S.subj }, stepInfo(step)));
     if (step === 'profile') track('smm_quiz_result_view', merge({ subject: S.subj }, stepInfo(step)));   // екран «Ваша анкета»
     var inp = $('.smm_inp', scr(step));
-    if (inp && (window.innerWidth > 600 || inp.value === '')) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 320);
+    if (inp && AUTOFOCUS) setTimeout(function () { if (S.step === step) focusField(inp); }, 320);
+  }
+
+  // автофокус — лише з мишкою (v1.1.50): на телефоні й планшеті поле звичайне, доки його не торкнуться (зразок — WEB-8792)
+  var AUTOFOCUS = !!(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches) && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  function focusField(inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+  function activeField() { var a = doc.activeElement; return a && a.classList && a.classList.contains('smm_inp') && quiz.contains(a) ? a : null; }
+  function blurField() { var a = activeField(); if (a) a.blur(); }
+
+  /* Клавіатура на телефоні (v1.1.50). iOS Safari й Android Chrome не зменшують сторінку під клавіатуру, лише visualViewport —
+     тож поки поле у фокусі, квіз займає рівно видиму частину екрана, і кнопка стоїть над клавіатурою (CSS: html[data-smm-kb]).
+     Вбудовані браузери Android, які самі зменшують вікно, цього режиму не вмикають: квіз і так має висоту вікна. */
+  var vv = window.visualViewport, kbPageY = null;
+  function kbSync() {
+    var a = isOpen() ? activeField() : null;
+    var on = !!(a && vv && vv.scale < 1.1 && root.clientHeight - vv.height > 120);
+    if (on) {
+      root.style.setProperty('--smm-kb-top', Math.max(0, Math.round(vv.offsetTop)) + 'px');
+      root.style.setProperty('--smm-kb-h', Math.round(vv.height) + 'px');
+      if (!root.hasAttribute('data-smm-kb')) { root.setAttribute('data-smm-kb', ''); revealField(); }
+    } else if (root.hasAttribute('data-smm-kb')) {
+      root.removeAttribute('data-smm-kb');
+      if (kbPageY != null && Math.abs(window.pageYOffset - kbPageY) > 1) window.scrollTo({ top: kbPageY, behavior: 'instant' });   // iOS міг зсунути сторінку під квізом
+    }
+  }
+  // поле разом із текстом помилки — у видимій частині екрана квізу
+  function revealField() {
+    var sc = S.step && scr(S.step), main = sc && $('.smm_scr-main', sc), inp = sc && $('.smm_inp', sc);
+    if (!main || !inp) return;
+    var err = errBox(S.step), last = err && err.classList.contains('is-on') ? err : inp, m = main.getBoundingClientRect();
+    var low = last.getBoundingClientRect().bottom + 8 - m.bottom, high = inp.getBoundingClientRect().top - 8 - m.top;
+    if (low > 0) main.scrollTop += Math.min(low, Math.max(0, high)); else if (high < 0) main.scrollTop += high;
+  }
+  function setupKeyboard() {
+    quiz.addEventListener('focusin', function (e) {
+      if (!e.target.classList || !e.target.classList.contains('smm_inp')) return;
+      setTimeout(function () { kbSync(); revealField(); }, 350);
+    });
+    quiz.addEventListener('focusout', function () { setTimeout(kbSync, 0); });
+    if (vv) { vv.addEventListener('resize', function () { kbSync(); if (activeField()) revealField(); }); vv.addEventListener('scroll', kbSync); }
+    // натиск на кнопку не забирає фокус у поля: клавіатура не закривається, і кнопка не тікає з-під пальця
+    quiz.addEventListener('mousedown', function (e) { if (activeField() && e.target.closest('[data-smm-next]')) e.preventDefault(); });
+    // поки клавіатура відкрита, палець не тягне сторінку під квізом; прокрутка всередині екрана й списку країн працює
+    quiz.addEventListener('touchmove', function (e) {
+      if (!root.hasAttribute('data-smm-kb') || !e.cancelable) return;
+      for (var n = e.target; n && n !== quiz; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return;
+      e.preventDefault();
+    }, { passive: false });
   }
 
   function back(fromPop) {
@@ -315,7 +365,14 @@
       else { track('smm_kid_done', { subject: S.subj }); closeQuiz(false, true); setTimeout(function () { window.scrollTo({ top: 0, behavior: 'auto' }); }, 0); }
       return;
     }
-    if (!validate(step, true)) return;
+    if (!isValid(step)) {
+      if (Date.now() - (S.shownAt || 0) < 350) return;   // подвійний клік на попередньому кроці — не помилка на цьому
+      validate(step);
+      var bad = $('.smm_inp', scr(step)); if (bad && AUTOFOCUS) focusField(bad);
+      revealField();
+      return;
+    }
+    clearErr(step);
     if (step === 'name') S.a.child_name = (field('child_name') || {}).value.trim();
     var ms = $('[data-smm-multi]', scr(step)) || (scr(step).hasAttribute('data-smm-multi') ? scr(step) : null);
     if (ms) {   // мультивибір (child-hobby): відповідь шлемо на «Далі» — коди в порядку варіантів через кому
@@ -338,21 +395,25 @@
   function showErr(step, msg, inputName) {
     var b = errBox(step); if (b) { b.textContent = msg || ''; b.classList.toggle('is-on', !!msg); }
     var inp = inputName && field(inputName); if (inp) inp.classList.toggle('is-err', !!msg);
+    if (inp) { if (msg) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid'); }
   }
-  function clearErr(step) { showErr(step, '', ({ name: 'child_name', phone: 'phone', email: 'email' })[step]); }
+  function clearErr(step) { showErr(step, '', FIELD[step]); }
 
-  function validate(step, show) {
-    var ok = true, msg = '', name = '';
-    if (step === 'name') { name = 'child_name'; ok = ((field(name) || {}).value || '').trim().length >= 2; msg = T.nameError; }
-    else if (step === 'hobby') { ok = S.a.child_hobby.length > 0; msg = T.hobbyError; }
-    else if (step === 'phone') { name = 'phone'; var d = phoneDigits((field('phone') || {}).value || ''); ok = !!d && phoneValid(d); msg = T.phoneError; }
-    else if (step === 'email') { name = 'email'; ok = EMAIL_RE.test(((field('email') || {}).value || '').trim()); msg = T.emailError; }
-    if (show) showErr(step, ok ? '' : msg, name);
-    return ok;
+  // кнопка на кроках з полями завжди активна (v1.1.50): перевіряємо на «Далі». Порожнє поле має свій текст, неправильне — свій
+  var FIELD = { name: 'child_name', phone: 'phone', email: 'email' };
+  function val(step) { return ((field(FIELD[step]) || {}).value || '').trim(); }
+  function isValid(step) {
+    if (step === 'name') return val(step).length >= 2;
+    if (step === 'hobby') return S.a.child_hobby.length > 0;
+    if (step === 'phone') { var d = phoneDigits(val(step)); return !!d && phoneValid(d); }
+    if (step === 'email') return EMAIL_RE.test(val(step));
+    return true;
   }
-  function syncCta(step) {
-    var b = $('[data-smm-next]', scr(step));
-    if (b && ['name', 'hobby', 'phone', 'email'].indexOf(step) > -1) b.setAttribute('aria-disabled', validate(step, false) ? 'false' : 'true');
+  function validate(step) {
+    var ok = isValid(step), empty = FIELD[step] && !val(step);
+    var msg = { name: T.nameError, hobby: T.hobbyError, phone: empty && T.phoneEmpty || T.phoneError, email: empty && T.emailEmpty || T.emailError }[step];
+    showErr(step, ok ? '' : msg, FIELD[step]);
+    return ok;
   }
 
   // --- відповіді: тексти беремо з розмітки (тож вони перекладаються разом зі сторінкою), коди — для подій
@@ -406,7 +467,6 @@
     // перед анкетою підвантажуємо її емоджі (крок «характер» — останній перед нею; емоджі характеру вже в .smm_q-top::after)
     if (step === 'temper' && BASE) ['age', 'goals', 'is_studied_before', 'child_hobby'].forEach(function (f) { var em = profEm(f); if (em) new Image().src = BASE + 'img/em/' + em + '.webp'; });
     if (step === 'phone') itiPad();
-    if (['name', 'hobby', 'phone', 'email'].indexOf(step) > -1) syncCta(step);
   }
 
   var advTimer;
@@ -471,8 +531,7 @@
     var t = e.target; if (!t.classList || !t.classList.contains('smm_inp')) return;
     var step = S.step;
     if (step === 'name') S.a.child_name = t.value.trim();
-    if (errBox(step) && errBox(step).classList.contains('is-on') && validate(step, false)) clearErr(step);
-    syncCta(step);
+    if (errBox(step) && errBox(step).classList.contains('is-on')) clearErr(step);   // почали виправляти — помилка зникає
   }
 
   /* ---------------------------------------------------------------- телефон (intl-tel-input, як NY26) */
@@ -486,7 +545,7 @@
     if (home) { pref = pref.filter(function (c) { return c !== home; }); pref.unshift(home); }
     ITI = window.intlTelInput(tel, { initialCountry: home || 'auto', preferredCountries: pref, separateDialCode: true,
       autoPlaceholder: 'polite', utilsScript: CFG.phone.utilsUrl, formatOnDisplay: false });
-    tel.addEventListener('countrychange', function () { itiPad(); syncCta('phone'); });
+    tel.addEventListener('countrychange', function () { itiPad(); if (S.step === 'phone') clearErr('phone'); });
     addEventListener('resize', itiPad);
   }
   // iti ставить полю відступ зліва за шириною блока «прапорець +380 ▾», виміряною, поки екран квізу прихований (на клоні без наших стилів) —
@@ -538,7 +597,7 @@
   function submit() {
     if (S.sending) return;
     var phone = field('phone'), digits = phoneDigits(phone ? phone.value : '');
-    if (!digits || !phoneValid(digits)) { go('phone'); showErr('phone', T.phoneError, 'phone'); return; }
+    if (!digits || !phoneValid(digits)) { go('phone'); validate('phone'); return; }
     // повернулися зі сторінки бронювання: заявка вже є — не створюємо другу, ведемо на той самий вибір часу
     var saved = store.get(K.lead);
     if (saved && saved.url && Date.now() - (saved.ts || 0) < 864e5 && !params.has('_t2')) {
@@ -1168,9 +1227,12 @@
       form.setAttribute('novalidate', '');
       form.setAttribute('data-name', form.getAttribute('data-name') || 'smm26-quiz');
       form.addEventListener('submit', onSubmitEvent, true);
+      var hob = scr('hobby'), hf = hob && $('.smm_scr-foot', hob);   // у розмітці «Інтересів» місця для помилки немає — ставимо над кнопкою (v1.1.50)
+      if (hf && !errBox('hobby')) { var he = doc.createElement('div'); he.className = 'smm_err smm_err-foot'; he.setAttribute('data-smm-err', ''); hf.insertBefore(he, hf.firstChild); }
       quiz.addEventListener('click', onQuizClick);
       quiz.addEventListener('keydown', onQuizKey);
       quiz.addEventListener('input', onQuizInput);
+      setupKeyboard();
       setupIti();
     }
     doc.addEventListener('click', onPageClick);

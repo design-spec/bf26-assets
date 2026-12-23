@@ -37,8 +37,6 @@ html[data-smm] [class*="smm_"],html[data-smm] [class*="smm_"] *{box-sizing:borde
 .smm_btn::after,.smm_pbtn::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--smm-violet);opacity:0;transition:opacity .25s ease}
 @media (hover:hover){.smm_btn:hover::after,.smm_pbtn:hover::after{opacity:1}}
 .smm_btn:active,.smm_pbtn:active{transform:scale(.98)}
-.smm_btn[aria-disabled="true"]{background:var(--smm-grey);color:var(--smm-ink-3);cursor:default}
-.smm_btn[aria-disabled="true"]::after{display:none}
 .smm_btn[aria-busy="true"]{opacity:.7;cursor:progress}
 html[data-smm] a:focus-visible,.smm_quiz [role="button"]:focus-visible,.smm_quiz a:focus-visible{outline:3px solid var(--smm-violet);outline-offset:2px}
 
@@ -348,6 +346,7 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
 .smm_inp.is-err{border-color:#d92d20}
 .smm_err{display:none;margin-top:10px;font:700 14px/1.4 var(--smm-font);color:#d92d20}
 .smm_err.is-on{display:block}
+.smm_err-foot{margin:0 0 10px;text-align:center}
 .smm_legal{margin:18px 0 0;font:500 12.5px/1.45 var(--smm-font);color:var(--smm-ink-3)}
 .smm_legal a{color:var(--smm-ink-2)}
 .smm_existing,.smm_fallback{display:none;margin-top:14px;padding:16px;border-radius:var(--smm-r);background:var(--smm-grey);flex-direction:column;align-items:flex-start;gap:12px}
@@ -558,3 +557,9 @@ html[data-smm-lead-slow] [data-smm-booking-link]{display:inline-flex}
   .smm_promo{max-width:none}
   .smm_flinks{grid-template-columns:1fr 1fr}
 }
+
+/* Клавіатура на телефоні (v1.1.50): квіз займає видиму частину екрана, змінні ставить kbSync() у smm26.js */
+html[data-smm-kb] .smm_quiz.smm_quiz{top:var(--smm-kb-top,0);bottom:auto;height:var(--smm-kb-h,100%)}
+html[data-smm-kb] .smm_scr-foot{padding-top:8px;padding-bottom:10px}
+@media (min-width:600px){html[data-smm-kb] .smm_quiz.smm_quiz{transform:translateX(-50%);border-radius:0}}
+@media (max-width:599px){html[data-smm-kb] .smm_quiz.smm_quiz{box-shadow:0 0 0 100vmax #fff4ea}}   /* поки клавіатура рухається, сторінки під квізом не видно */
