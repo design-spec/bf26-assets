@@ -267,6 +267,7 @@
     root.setAttribute('data-smm-open', '');
     $$('video').forEach(function (v) { if (!v.closest('[data-smm-quiz]')) try { v.pause(); } catch (e) {} });   // ролик за квізом не грає далі
     pushGuard();
+    try { quiz.setAttribute('tabindex', '-1'); quiz.focus({ preventScroll: true }); } catch (e) {}   // фокус у діалог без прокрутки сторінки
     if (resume) { go(resume.step, false); return; }   // smm_quiz_start не дублюємо: повторний показ кроку — лише smm_quiz_step_view
     track('smm_quiz_start', { subject: subj, place: S.place });
     go(order()[0], false);
@@ -623,6 +624,7 @@
       var f = String(er.field || (er.source && er.source.pointer) || '').split('/').pop().split('.').pop();
       var msg = er.detail || er.message || er.title;
       if (/NOT_UNIQUE/.test(er.code || '') || /already in use|already exists|taken/i.test(msg || '')) msg = (f === 'email' ? T.emailTaken : T.phoneTaken) || msg;
+      else if (f === 'phone' || f === 'email') msg = f === 'email' ? T.emailError : T.phoneError;   // не показуємо батькам текст сервера (англійською)
       if ((f === 'phone' || f === 'email') && msg) out[f] = String(msg);
     });
     // email або телефон уже належать акаунту (може прийти один код або обидва) — показуємо блок, а не помилку поля
@@ -964,7 +966,7 @@
           '<div class="smm_plan-title"></div><div class="smm_plan-sub"></div>' +
           '<div class="smm_plan-price"><div class="smm_plan-num"></div><div class="smm_plan-cur"><div class="smm_plan-sym"></div><div class="smm_plan-per"></div></div></div>' +
           (save && save.value > 0 ? '<div class="smm_plan-save"></div>' : '') +
-          '<ul class="smm_plan-feats"></ul><a class="smm_plan-try" href="#quiz" data-smm-try></a>';
+          '<ul class="smm_plan-feats"></ul><a class="smm_plan-try" href="#" data-smm-try></a>';
         if (isBest) $('.smm_plan-best', card).textContent = T.planBest || '';
         $('.smm_plan-title', card).textContent = ((a['additional-data'] || {}).typeLabel) || tpl(T.planTitle, { span: span });
         $('.smm_plan-sub', card).textContent = tpl(T.planSub || '{qty} {lessons}', { qty: qty, lessons: plural(T.planLessons, qty), span: span });
@@ -1156,6 +1158,8 @@
     initCharlie();
     initCopyBtn();
     setTab('en', false);
+    // Webflow сам плавно прокручує до цілі a[href="#quiz"], і сторінка під квізом зсувалась (v1.1.49); href="#" він не чіпає
+    $$('a[href="#quiz"]').forEach(function (a) { a.setAttribute('href', '#'); });
     $$('.smm_hero .smm_subj[data-smm-subj]').forEach(function (a) {   // бейдж «Продовжити» (прихований, поки квіз не відкладено)
       if ($('.smm_subj-cont', a)) return;
       var b = doc.createElement('span'); b.className = 'smm_subj-cont'; b.textContent = T.resumeBadge || 'Продовжити'; a.appendChild(b);

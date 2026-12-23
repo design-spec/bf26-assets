@@ -84,6 +84,7 @@ html[data-smm] img.smm_hero-pic{visibility:hidden}
 /* «Продовжити» — квіз цього предмета закрили посеред проходження (html[data-smm-parked] ставить smm26.js, v1.1.46): помаранчевий бейдж з білим текстом угорі праворуч картки */
 .smm_subj-cont{display:none;position:absolute;z-index:2;top:10px;right:14px;padding:6px 11px;border-radius:999px;background:var(--smm-orange);color:#fff;font:800 12px/1 var(--smm-font);letter-spacing:.01em;white-space:nowrap;box-shadow:0 6px 14px -6px rgba(254,139,33,.7);pointer-events:none}
 html[data-smm-parked="en"] .smm_subj[data-smm-subj="en"] .smm_subj-cont,html[data-smm-parked="de"] .smm_subj[data-smm-subj="de"] .smm_subj-cont,html[data-smm-parked="math"] .smm_subj[data-smm-subj="math"] .smm_subj-cont{display:block}
+@media (max-width:389px){.smm_subj-cont{top:6px;padding:4px 9px;font-size:11px}}
 @media (prefers-reduced-motion:no-preference){.smm_subj-cont{animation:smm-ic .6s cubic-bezier(.22,1,.36,1) .15s both}}
 @media (hover:hover){
   .smm_subj:hover{color:#fff}
@@ -234,6 +235,7 @@ html[data-smm] body{overflow-x:hidden;overflow-x:clip}
 
 /* ============================== Квіз — оверлей на весь екран ============================== */
 .smm_quiz{position:fixed;inset:0;z-index:1000;display:none;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#ece2fd 0,#f7f3fe 22%,#fff 42%,#fff 72%,#fff4ea 100%);color:var(--smm-ink);font-family:var(--smm-font);height:100%;height:100dvh}
+.smm_quiz:focus{outline:none}
 html[data-smm-open] .smm_quiz{display:flex}
 @media (min-width:600px){.smm_quiz{left:50%;right:auto;width:var(--smm-col);transform:translateX(-50%)}
   /* фон під квізом (v1.1.44): темніший і розмитий — окремий шар body::after під квізом (z 999); анімації сторінки під ним на паузі (нижче), Чарлі (Rive) стоїть сам — on() у smm26.js */
