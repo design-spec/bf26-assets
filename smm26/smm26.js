@@ -566,6 +566,12 @@
   // нативний сабміт Webflow не потрібен: заявку відправляє index.js (capture — раніше за webflow.js та index.js)
   function onSubmitEvent(e) { e.preventDefault(); e.stopImmediatePropagation(); if (S.step === lastStep()) next(); }
 
+  // учень уже має акаунт (повторна реєстрація): сервер кладе id у data.id, а посилання — у meta["go-to"]; зводимо до user_id / go-to
+  function leadBody(b) {
+    var id = b && b.data && b.data.id, go = b && b.meta && b.meta['go-to'];
+    return b && !b.user_id && !b['go-to'] && id && go ? { user_id: id, 'go-to': go } : b;
+  }
+
   // відповідь POST /api/v1/users (go-to — посилання на вибір часу пробного уроку)
   (function () {
     if (!window.fetch || window.__smm26FetchHooked) return;
@@ -579,6 +585,7 @@
         return p.then(function (res) {
           return res.clone().json().catch(function () { return null; }).then(function (b) {
             log('api', res.status, b);
+            if (res.ok) b = leadBody(b);
             if (res.ok && b && (b.user_id || b['go-to'])) return settle(onLead(b)).then(function () { return res; });
             if (res.status >= 400 && res.status < 500) onFieldErrors(b, res.status);
             else onFail(res.status >= 500 ? '5xx' : String(res.status));
