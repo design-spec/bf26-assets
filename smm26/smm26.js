@@ -257,7 +257,7 @@
   function park(p) { parked = p; if (p) root.setAttribute('data-smm-parked', p.subj); else root.removeAttribute('data-smm-parked'); }
   function openQuiz(subj, place) {
     if (!quiz || SUBJECTS.indexOf(subj) < 0) return;
-    if (S.subj !== subj) { resetAnswers(); park(null); }
+    if (S.subj !== subj) { resetAnswers(); park(null); $$('.smm_existing', quiz).forEach(function (b) { b.classList.remove('is-on'); }); }   // адреса в блоці — від предмета
     var resume = parked && parked.subj === subj ? parked : null; park(null);
     S.subj = subj; S.place = place || ''; S.hist = resume ? resume.hist : []; S.sending = false;
     root.setAttribute('data-smm-cur', subj);
@@ -456,7 +456,7 @@
     var bk = t.closest('[data-smm-booking-link]');
     if (bk) { e.preventDefault(); goBooking(); return; }
     var lg = t.closest('[data-smm-login]');
-    if (lg) track('smm_login_click', { place: lg.getAttribute('data-smm-login') });
+    if (lg) track('smm_login_click', { place: lg.getAttribute('data-smm-login'), subject: S.subj });
   }
 
   function onQuizKey(e) {
@@ -625,15 +625,29 @@
       if (/NOT_UNIQUE/.test(er.code || '') || /already in use|already exists|taken/i.test(msg || '')) msg = (f === 'email' ? T.emailTaken : T.phoneTaken) || msg;
       if ((f === 'phone' || f === 'email') && msg) out[f] = String(msg);
     });
+    // email або телефон уже належать акаунту (може прийти один код або обидва) — показуємо блок, а не помилку поля
+    var hasAccount = list.some(function (er) { return er && /^(EMAIL_NOT_UNIQUE|AUTH_PHONE_NOT_UNIQUE)$/.test(er.code || ''); });
     if (pending) { clearTimeout(pending.timer); pending = null; }
     S.sending = false; root.removeAttribute('data-smm-lead');
     track('smm_lead_error', { subject: S.subj, status: String(status || '4xx'), fields: Object.keys(out).join(',') });
+    if (hasAccount) { go('email', false); showExisting(); return; }
     if (out.phone) { go('phone', false); showErr('phone', out.phone, 'phone'); return; }
     if (out.email) { go('email', false); showErr('email', out.email, 'email'); return; }
     go('email', false);
-    // 422 без помилок полів — зокрема учні з оплаченими уроками на балансі (WEB-8542): ведемо у кабінет
-    if (status === 422) { var ex = $('[data-smm-existing]', quiz); if (ex) ex.classList.add('is-on'); return; }
     showFail();
+  }
+
+  // «У вас уже є акаунт»: тексти й адреса — CFG.existing[мова][предмет]; немає мови в конфігу — беремо defaultLocale
+  function showExisting() {
+    var box = $('[data-smm-existing]', quiz); if (!box) { showFail(); return; }
+    var c = (CFG.existing || {})[LOCALE] || (CFG.existing || {})[CFG.defaultLocale], s = c && (c.subjects[S.subj] || c.subjects.en);
+    if (s) {
+      var title = $('.smm_existing-txt', box), link = $('a', box), sub = $('.smm_existing-sub', box);
+      if (!sub) { sub = document.createElement('div'); sub.className = 'smm_existing-sub'; box.appendChild(sub); }
+      title.textContent = c.title; sub.textContent = s.text;
+      link.textContent = s.button; link.href = s.url;
+    }
+    box.classList.add('is-on');
   }
 
   function onFail(status) {

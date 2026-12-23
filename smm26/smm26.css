@@ -351,6 +351,7 @@ html[data-smm-cur="math"] .smm_ageinfo[data-smm-for]:not([data-smm-for~="math"])
 .smm_existing,.smm_fallback{display:none;margin-top:14px;padding:16px;border-radius:var(--smm-r);background:var(--smm-grey);flex-direction:column;align-items:flex-start;gap:12px}
 .smm_existing.is-on,.smm_fallback.is-on{display:flex}
 .smm_existing-txt{font:700 15px/1.45 var(--smm-font)}
+.smm_existing-sub{font:500 14px/1.45 var(--smm-font)}
 /* intl-tel-input */
 .smm_fld .iti{display:block;width:100%}
 .smm_fld .iti__selected-flag{border-radius:10px 0 0 10px;padding:0 10px 0 14px}
